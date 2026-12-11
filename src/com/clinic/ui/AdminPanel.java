@@ -49,13 +49,19 @@ public class AdminPanel extends JPanel {
 
     public AdminPanel(ClinicService service) {
         this.service = service;
-        setLayout(new BorderLayout(10, 10));
-        setBackground(UiTheme.BG_LIGHT);
+        setLayout(new BorderLayout(10, 12));
+        setBackground(UiTheme.BG_CANVAS);
         initUi();
         refresh();
     }
 
     private void initUi() {
+        UiTheme.styleInput(usernameField);
+        UiTheme.styleInput(passwordField);
+        UiTheme.styleInput(fullNameField);
+        UiTheme.styleInput(roleCombo);
+        UiTheme.styleInput(doctorCombo);
+
         // Backup Bar at Top
         JPanel backupCard = UiTheme.cardPanel("Database Backup & Security");
         backupCard.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 4));
@@ -65,9 +71,8 @@ public class AdminPanel extends JPanel {
         add(backupCard, BorderLayout.NORTH);
 
         // Users Table
-        UiTheme.styleTable(userTable);
         userTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        add(new JScrollPane(userTable), BorderLayout.CENTER);
+        add(UiTheme.wrapTable(userTable), BorderLayout.CENTER);
 
         // Create / Manage User Form
         JPanel formCard = UiTheme.cardPanel("User & Role Management (Admin Only)");

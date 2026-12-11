@@ -49,8 +49,8 @@ public class AppointmentsPanel extends JPanel {
     public AppointmentsPanel(ClinicService service, Runnable onDataChanged) {
         this.service = service;
         this.onDataChanged = onDataChanged;
-        setLayout(new BorderLayout(10, 10));
-        setBackground(UiTheme.BG_LIGHT);
+        setLayout(new BorderLayout(10, 12));
+        setBackground(UiTheme.BG_CANVAS);
         initUi();
         refresh();
     }
@@ -59,8 +59,16 @@ public class AppointmentsPanel extends JPanel {
         boolean canSchedule = AccessControl.hasRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
         boolean isDoctor = AccessControl.hasRole(UserRole.DOCTOR);
 
-        JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
-        topBar.setBackground(UiTheme.BG_LIGHT);
+        UiTheme.styleInput(searchField);
+        UiTheme.styleInput(statusFilterCombo);
+        UiTheme.styleInput(patientCombo);
+        UiTheme.styleInput(doctorCombo);
+        UiTheme.styleInput(dateField);
+        UiTheme.styleInput(timeField);
+        UiTheme.styleInput(statusCombo);
+
+        JPanel topBar = new UiTheme.RoundedPanel(12, UiTheme.SURFACE, UiTheme.BORDER_COLOR);
+        topBar.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 10));
         topBar.add(new JLabel("Search (Patient / Doctor):"));
         topBar.add(searchField);
         topBar.add(new JLabel("Status:"));
@@ -71,9 +79,8 @@ public class AppointmentsPanel extends JPanel {
         topBar.add(resetBtn);
         add(topBar, BorderLayout.NORTH);
 
-        UiTheme.styleTable(table);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(UiTheme.wrapTable(table), BorderLayout.CENTER);
 
         JPanel formCard = UiTheme.cardPanel("Appointment Management");
         formCard.setLayout(new GridBagLayout());

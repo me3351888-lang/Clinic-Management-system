@@ -46,8 +46,8 @@ public class PatientsPanel extends JPanel {
     public PatientsPanel(ClinicService service, Runnable onDataChanged) {
         this.service = service;
         this.onDataChanged = onDataChanged;
-        setLayout(new BorderLayout(10, 10));
-        setBackground(UiTheme.BG_LIGHT);
+        setLayout(new BorderLayout(10, 12));
+        setBackground(UiTheme.BG_CANVAS);
         initUi();
         loadPatients("");
     }
@@ -55,8 +55,16 @@ public class PatientsPanel extends JPanel {
     private void initUi() {
         boolean canEdit = AccessControl.hasRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
 
-        JPanel searchBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
-        searchBar.setBackground(UiTheme.BG_LIGHT);
+        UiTheme.styleInput(searchField);
+        UiTheme.styleInput(nameField);
+        UiTheme.styleInput(dobField);
+        UiTheme.styleInput(genderCombo);
+        UiTheme.styleInput(phoneField);
+        UiTheme.styleInput(addressField);
+        UiTheme.styleInput(emailField);
+
+        JPanel searchBar = new UiTheme.RoundedPanel(12, UiTheme.SURFACE, UiTheme.BORDER_COLOR);
+        searchBar.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 10));
         searchBar.add(new JLabel("Search (Name / Phone):"));
         searchBar.add(searchField);
         JButton searchBtn = UiTheme.createButton("Search", UiTheme.PRIMARY);
@@ -65,9 +73,8 @@ public class PatientsPanel extends JPanel {
         searchBar.add(resetBtn);
         add(searchBar, BorderLayout.NORTH);
 
-        UiTheme.styleTable(table);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(UiTheme.wrapTable(table), BorderLayout.CENTER);
 
         if (canEdit) {
             JPanel formCard = UiTheme.cardPanel("Patient Details");

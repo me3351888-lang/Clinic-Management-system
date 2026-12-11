@@ -5,84 +5,187 @@ import com.clinic.model.User;
 import com.clinic.service.ClinicService;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
-import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.RenderingHints;
 
 public class LoginFrame extends JFrame {
     private final ClinicService clinicService = new ClinicService();
-    private final JTextField usernameField = new JTextField(18);
-    private final JPasswordField passwordField = new JPasswordField(18);
+    private final JTextField usernameField = new JTextField(20);
+    private final JPasswordField passwordField = new JPasswordField(20);
 
     public LoginFrame() {
-        setTitle("Clinic Management System - Login");
+        setTitle("Clinic Connect - Sign In");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(430, 340);
+        setSize(760, 460);
         setLocationRelativeTo(null);
         setResizable(false);
         initUi();
     }
 
     private void initUi() {
-        JPanel root = new JPanel(new BorderLayout(10, 10));
-        root.setBackground(UiTheme.BG_LIGHT);
-        root.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
+        JPanel root = new JPanel(new BorderLayout());
 
-        JLabel title = new JLabel("Clinic Management System", SwingConstants.CENTER);
-        title.setFont(new Font("Segoe UI", Font.BOLD, 20));
-        title.setForeground(UiTheme.PRIMARY);
-        root.add(title, BorderLayout.NORTH);
+        // Left Brand Panel (Medical Teal Gradient)
+        JPanel brandPanel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                GradientPaint gp = new GradientPaint(
+                        0, 0, UiTheme.SIDEBAR_BG,
+                        getWidth(), getHeight(), UiTheme.PRIMARY
+                );
+                g2.setPaint(gp);
+                g2.fillRect(0, 0, getWidth(), getHeight());
 
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBackground(Color.WHITE);
-        form.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(220, 225, 232)),
-                BorderFactory.createEmptyBorder(16, 16, 16, 16)
-        ));
+                // Subtle decorative medical cross icon
+                g2.setColor(new Color(255, 255, 255, 28));
+                g2.fillRoundRect(36, 42, 48, 48, 12, 12);
+                g2.setColor(UiTheme.ACCENT);
+                g2.fillRoundRect(56, 51, 8, 30, 4, 4);
+                g2.fillRoundRect(45, 62, 30, 8, 4, 4);
+                g2.dispose();
+            }
+        };
+        brandPanel.setPreferredSize(new Dimension(295, 0));
+        brandPanel.setLayout(new BoxLayout(brandPanel, BoxLayout.Y_AXIS));
+        brandPanel.setBorder(BorderFactory.createEmptyBorder(115, 36, 36, 28));
+
+        JLabel brandTitle = new JLabel("Clinic Connect");
+        brandTitle.setFont(new Font("Segoe UI", Font.BOLD, 26));
+        brandTitle.setForeground(Color.WHITE);
+
+        JLabel brandSub = new JLabel("<html><div style='width:210px;line-height:1.5;'>"
+                + "Smart Clinic Management System for Patients, Doctors, Appointments, Medical Records &amp; Bills."
+                + "</div></html>");
+        brandSub.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        brandSub.setForeground(new Color(203, 213, 225));
+
+        JLabel dbBadge = new JLabel("  MySQL (" + DatabaseManager.getDbName() + ")  ");
+        dbBadge.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        dbBadge.setForeground(UiTheme.PRIMARY_LIGHT);
+        dbBadge.setOpaque(true);
+        dbBadge.setBackground(new Color(255, 255, 255, 24));
+        dbBadge.setBorder(BorderFactory.createEmptyBorder(5, 8, 5, 8));
+
+        brandPanel.add(brandTitle);
+        brandPanel.add(Box.createVerticalStrut(12));
+        brandPanel.add(brandSub);
+        brandPanel.add(Box.createVerticalGlue());
+        brandPanel.add(dbBadge);
+
+        // Right Login Form Panel
+        JPanel rightPanel = new JPanel(new GridBagLayout());
+        rightPanel.setBackground(Color.WHITE);
+        rightPanel.setBorder(BorderFactory.createEmptyBorder(28, 36, 28, 36));
 
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(6, 6, 6, 6);
+        gbc.gridx = 0;
         gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
 
-        gbc.gridx = 0; gbc.gridy = 0;
-        form.add(new JLabel("Username:"), gbc);
-        gbc.gridx = 1;
-        form.add(usernameField, gbc);
+        JLabel heading = new JLabel("Welcome Back");
+        heading.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        heading.setForeground(UiTheme.TEXT_PRIMARY);
+        gbc.gridy = 0;
+        gbc.insets = new Insets(0, 0, 4, 0);
+        rightPanel.add(heading, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 1;
-        form.add(new JLabel("Password:"), gbc);
-        gbc.gridx = 1;
-        form.add(passwordField, gbc);
+        JLabel subHeading = new JLabel("Sign in to access your clinic workspace");
+        subHeading.setFont(UiTheme.BODY_FONT);
+        subHeading.setForeground(UiTheme.TEXT_MUTED);
+        gbc.gridy = 1;
+        gbc.insets = new Insets(0, 0, 20, 0);
+        rightPanel.add(subHeading, gbc);
+
+        JLabel userLbl = new JLabel("Username");
+        userLbl.setFont(UiTheme.SECTION_FONT);
+        userLbl.setForeground(UiTheme.TEXT_PRIMARY);
+        gbc.gridy = 2;
+        gbc.insets = new Insets(0, 0, 6, 0);
+        rightPanel.add(userLbl, gbc);
+
+        UiTheme.styleInput(usernameField);
+        usernameField.setPreferredSize(new Dimension(280, 36));
+        gbc.gridy = 3;
+        gbc.insets = new Insets(0, 0, 14, 0);
+        rightPanel.add(usernameField, gbc);
+
+        JLabel passLbl = new JLabel("Password");
+        passLbl.setFont(UiTheme.SECTION_FONT);
+        passLbl.setForeground(UiTheme.TEXT_PRIMARY);
+        gbc.gridy = 4;
+        gbc.insets = new Insets(0, 0, 6, 0);
+        rightPanel.add(passLbl, gbc);
+
+        UiTheme.styleInput(passwordField);
+        passwordField.setPreferredSize(new Dimension(280, 36));
+        gbc.gridy = 5;
+        gbc.insets = new Insets(0, 0, 20, 0);
+        rightPanel.add(passwordField, gbc);
 
         JButton loginBtn = UiTheme.createButton("Sign In", UiTheme.PRIMARY);
-        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 2;
-        gbc.insets = new Insets(14, 6, 4, 6);
-        form.add(loginBtn, gbc);
+        loginBtn.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        loginBtn.setPreferredSize(new Dimension(280, 40));
+        gbc.gridy = 6;
+        gbc.insets = new Insets(0, 0, 18, 0);
+        rightPanel.add(loginBtn, gbc);
 
-        root.add(form, BorderLayout.CENTER);
+        // Quick-fill demo role pills
+        JPanel demoBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        demoBar.setOpaque(false);
+        JLabel demoLbl = new JLabel("Quick Fill:");
+        demoLbl.setFont(UiTheme.SMALL_FONT);
+        demoLbl.setForeground(UiTheme.TEXT_MUTED);
+        demoBar.add(demoLbl);
+        demoBar.add(createDemoChip("Admin", "admin", "admin123"));
+        demoBar.add(createDemoChip("Reception", "reception", "rec123"));
+        demoBar.add(createDemoChip("Doctor", "doctor", "doc123"));
+        gbc.gridy = 7;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        rightPanel.add(demoBar, gbc);
 
-        JLabel footer = new JLabel(
-                "<html><center>DB: MySQL (" + DatabaseManager.getDbName() + ")<br/>" +
-                "<span style='color:#607d8b'>Demo: admin/admin123 | reception/rec123 | doctor/doc123</span></center></html>",
-                SwingConstants.CENTER
-        );
-        footer.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        root.add(footer, BorderLayout.SOUTH);
-
+        root.add(brandPanel, BorderLayout.WEST);
+        root.add(rightPanel, BorderLayout.CENTER);
         setContentPane(root);
 
         loginBtn.addActionListener(e -> doLogin());
         getRootPane().setDefaultButton(loginBtn);
+    }
+
+    private JButton createDemoChip(String label, String user, String pass) {
+        JButton chip = new JButton(label);
+        chip.setFont(UiTheme.SMALL_FONT);
+        chip.setForeground(UiTheme.PRIMARY);
+        chip.setBackground(UiTheme.PRIMARY_LIGHT);
+        chip.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
+        chip.setFocusPainted(false);
+        chip.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        chip.addActionListener(e -> {
+            usernameField.setText(user);
+            passwordField.setText(pass);
+        });
+        return chip;
     }
 
     private void doLogin() {

@@ -43,8 +43,8 @@ public class DoctorsPanel extends JPanel {
     public DoctorsPanel(ClinicService service, Runnable onDataChanged) {
         this.service = service;
         this.onDataChanged = onDataChanged;
-        setLayout(new BorderLayout(10, 10));
-        setBackground(UiTheme.BG_LIGHT);
+        setLayout(new BorderLayout(10, 12));
+        setBackground(UiTheme.BG_CANVAS);
         initUi();
         loadDoctors("");
     }
@@ -52,8 +52,14 @@ public class DoctorsPanel extends JPanel {
     private void initUi() {
         boolean isAdmin = AccessControl.hasRole(UserRole.ADMIN);
 
-        JPanel searchBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
-        searchBar.setBackground(UiTheme.BG_LIGHT);
+        UiTheme.styleInput(searchField);
+        UiTheme.styleInput(nameField);
+        UiTheme.styleInput(phoneField);
+        UiTheme.styleInput(emailField);
+        UiTheme.styleInput(specField);
+
+        JPanel searchBar = new UiTheme.RoundedPanel(12, UiTheme.SURFACE, UiTheme.BORDER_COLOR);
+        searchBar.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 10));
         searchBar.add(new JLabel("Search (Name / Specialization):"));
         searchBar.add(searchField);
         JButton searchBtn = UiTheme.createButton("Search", UiTheme.PRIMARY);
@@ -62,9 +68,8 @@ public class DoctorsPanel extends JPanel {
         searchBar.add(resetBtn);
         add(searchBar, BorderLayout.NORTH);
 
-        UiTheme.styleTable(table);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(UiTheme.wrapTable(table), BorderLayout.CENTER);
 
         if (isAdmin) {
             JPanel formCard = UiTheme.cardPanel("Doctor Details (Admin)");

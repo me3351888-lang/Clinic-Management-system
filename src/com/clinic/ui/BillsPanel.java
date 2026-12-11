@@ -44,16 +44,20 @@ public class BillsPanel extends JPanel {
 
     public BillsPanel(ClinicService service) {
         this.service = service;
-        setLayout(new BorderLayout(10, 10));
-        setBackground(UiTheme.BG_LIGHT);
+        setLayout(new BorderLayout(10, 12));
+        setBackground(UiTheme.BG_CANVAS);
         initUi();
         refresh();
     }
 
     private void initUi() {
-        UiTheme.styleTable(table);
+        UiTheme.styleInput(appointmentCombo);
+        UiTheme.styleInput(amountField);
+        UiTheme.styleInput(billDateField);
+        UiTheme.styleInput(statusCombo);
+
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(UiTheme.wrapTable(table), BorderLayout.CENTER);
 
         JPanel formCard = UiTheme.cardPanel("Bills (Multiple Bills per Appointment)");
         formCard.setLayout(new GridBagLayout());

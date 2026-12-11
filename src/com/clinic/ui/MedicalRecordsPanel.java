@@ -44,16 +44,21 @@ public class MedicalRecordsPanel extends JPanel {
 
     public MedicalRecordsPanel(ClinicService service) {
         this.service = service;
-        setLayout(new BorderLayout(10, 10));
-        setBackground(UiTheme.BG_LIGHT);
+        setLayout(new BorderLayout(10, 12));
+        setBackground(UiTheme.BG_CANVAS);
         initUi();
         refresh();
     }
 
     private void initUi() {
-        UiTheme.styleTable(table);
+        UiTheme.styleInput(appointmentCombo);
+        UiTheme.styleInput(recordDateField);
+        UiTheme.styleInput(diagnosisArea);
+        UiTheme.styleInput(treatmentArea);
+        UiTheme.styleInput(notesArea);
+
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(UiTheme.wrapTable(table), BorderLayout.CENTER);
 
         JPanel formCard = UiTheme.cardPanel("Medical Records (1-to-1 per Appointment)");
         formCard.setLayout(new GridBagLayout());
