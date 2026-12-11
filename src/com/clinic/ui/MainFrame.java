@@ -148,7 +148,7 @@ public class MainFrame extends JFrame {
         JButton langBtn = UiTheme.createButton(I18n.t("btn.lang"), UiTheme.NEUTRAL);
         JButton themeBtn = UiTheme.createButton(
                 UiTheme.isDark() ? I18n.t("btn.theme.light") : I18n.t("btn.theme.dark"),
-                UiTheme.SIDEBAR_HOVER
+                UiTheme.themeToggleBg()
         );
         JLabel rolePill = new JLabel("  " + currentUser.getRole() + "  ");
         rolePill.setFont(new Font("Segoe UI", Font.BOLD, 11));
