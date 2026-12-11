@@ -17,6 +17,9 @@ import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public class BackupService {
     private static final DateTimeFormatter TS_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
@@ -27,15 +30,46 @@ public class BackupService {
             "patient_id", "doctor_id", "appointment_id", "record_id", "bill_id", "user_id"
     );
 
+    private static ScheduledExecutorService scheduler;
+
     public File performBackup() throws IOException, SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN);
+        return performBackupInternal("clinic_backup_");
+    }
+
+    public static synchronized void startScheduledBackups() {
+        stopScheduledBackups();
+        int intervalMinutes = DatabaseManager.getBackupIntervalMinutes();
+        BackupService service = new BackupService();
+        scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "clinic-auto-backup");
+            t.setDaemon(true);
+            return t;
+        });
+        scheduler.scheduleAtFixedRate(() -> {
+            try {
+                service.performBackupInternal("clinic_auto_backup_");
+            } catch (Exception ignored) {
+                // Background backup failure shouldn't crash UI
+            }
+        }, intervalMinutes, intervalMinutes, TimeUnit.MINUTES);
+    }
+
+    public static synchronized void stopScheduledBackups() {
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+            scheduler = null;
+        }
+    }
+
+    private File performBackupInternal(String prefix) throws IOException, SQLException {
         File backupDir = new File(DatabaseManager.getBackupDir());
         if (!backupDir.exists() && !backupDir.mkdirs()) {
             throw new IOException("Could not create backup directory: " + backupDir.getAbsolutePath());
         }
 
         String timestamp = LocalDateTime.now().format(TS_FORMAT);
-        File outFile = new File(backupDir, "clinic_backup_" + timestamp + ".sql");
+        File outFile = new File(backupDir, prefix + timestamp + ".sql");
         exportViaJdbc(outFile);
         return outFile;
     }

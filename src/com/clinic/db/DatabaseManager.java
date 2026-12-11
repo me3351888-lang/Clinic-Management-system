@@ -59,6 +59,15 @@ public final class DatabaseManager {
         return PROPS.getProperty("backup.dir", "backups").trim();
     }
 
+    public static int getBackupIntervalMinutes() {
+        try {
+            int val = Integer.parseInt(PROPS.getProperty("backup.interval.minutes", "60").trim());
+            return Math.max(1, val);
+        } catch (NumberFormatException e) {
+            return 60;
+        }
+    }
+
     public static String getJdbcUrl() {
         return String.format(
                 "jdbc:mysql://%s:%s/%s?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",

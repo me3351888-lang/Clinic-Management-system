@@ -2,6 +2,7 @@ package com.clinic.ui;
 
 import com.clinic.model.User;
 import com.clinic.model.UserRole;
+import com.clinic.service.BackupService;
 import com.clinic.service.ClinicService;
 
 import javax.swing.BorderFactory;
@@ -109,6 +110,7 @@ public class MainFrame extends JFrame {
         if (currentUser.getRole() == UserRole.ADMIN) {
             adminPanel = new AdminPanel(service);
             addNavItem(navList, "Admin & Backups", I18n.t("nav.admin"), adminPanel);
+            BackupService.startScheduledBackups();
         }
 
         sidebar.add(navList, BorderLayout.CENTER);
@@ -191,6 +193,7 @@ public class MainFrame extends JFrame {
             reloadFrame();
         });
         logoutBtn.addActionListener(e -> {
+            BackupService.stopScheduledBackups();
             service.logout();
             dispose();
             new LoginFrame().setVisible(true);

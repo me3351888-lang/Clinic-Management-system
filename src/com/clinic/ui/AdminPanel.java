@@ -28,7 +28,10 @@ public class AdminPanel extends JPanel {
     private final ClinicService service;
     private final BackupService backupService = new BackupService();
 
-    private final JLabel backupStatusLabel = new JLabel(I18n.t("admin.backup_dir") + " " + DatabaseManager.getBackupDir());
+    private final JLabel backupStatusLabel = new JLabel(
+            I18n.t("admin.backup_dir") + " " + DatabaseManager.getBackupDir() +
+            " | " + I18n.t("admin.auto_backup") + " " + DatabaseManager.getBackupIntervalMinutes() + " " + I18n.t("admin.minutes")
+    );
     private final DefaultTableModel userTableModel;
     private final JTable userTable;
 

@@ -188,6 +188,8 @@ public final class I18n {
         add("admin.backup_card", "Database Backup & Security", "النسخ الاحتياطي والأمان");
         add("admin.backup_btn", "Run Database Backup Now", "تنفيذ نسخة احتياطية الآن");
         add("admin.backup_dir", "Backups folder:", "مجلد النسخ الاحتياطية:");
+        add("admin.auto_backup", "Auto-backup every", "نسخ تلقائي كل");
+        add("admin.minutes", "min", "دقيقة");
         add("admin.last_backup", "Last backup:", "آخر نسخة احتياطية:");
         add("admin.user_card", "User & Role Management (Admin Only)", "إدارة المستخدمين والصلاحيات (للمدير فقط)");
         add("admin.username", "Username*:", "اسم المستخدم*:");
