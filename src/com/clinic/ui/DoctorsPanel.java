@@ -9,7 +9,6 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -32,7 +31,10 @@ public class DoctorsPanel extends JPanel {
     private final JTextField specField = new JTextField(16);
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{"doctor_id", "doctor_name", "phone", "email", "specialization"}, 0
+            new String[]{
+                    I18n.t("doctors.col.id"), I18n.t("doctors.col.name"),
+                    I18n.t("doctors.col.phone"), I18n.t("doctors.col.email"), I18n.t("doctors.col.spec")
+            }, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) { return false; }
@@ -44,8 +46,9 @@ public class DoctorsPanel extends JPanel {
         this.service = service;
         this.onDataChanged = onDataChanged;
         setLayout(new BorderLayout(10, 12));
-        setBackground(UiTheme.BG_CANVAS);
+        setBackground(UiTheme.bgCanvas());
         initUi();
+        UiTheme.applyLabelColors(this);
         loadDoctors("");
     }
 
@@ -58,12 +61,12 @@ public class DoctorsPanel extends JPanel {
         UiTheme.styleInput(emailField);
         UiTheme.styleInput(specField);
 
-        JPanel searchBar = new UiTheme.RoundedPanel(12, UiTheme.SURFACE, UiTheme.BORDER_COLOR);
-        searchBar.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 10));
-        searchBar.add(new JLabel("Search (Name / Specialization):"));
+        JPanel searchBar = new UiTheme.RoundedPanel(12, UiTheme.surface(), UiTheme.borderColor());
+        searchBar.setLayout(new FlowLayout(FlowLayout.LEADING, 10, 10));
+        searchBar.add(new JLabel(I18n.t("doctors.search")));
         searchBar.add(searchField);
-        JButton searchBtn = UiTheme.createButton("Search", UiTheme.PRIMARY);
-        JButton resetBtn = UiTheme.createButton("Show All", UiTheme.NEUTRAL);
+        JButton searchBtn = UiTheme.createButton(I18n.t("btn.search"), UiTheme.PRIMARY);
+        JButton resetBtn = UiTheme.createButton(I18n.t("btn.showall"), UiTheme.NEUTRAL);
         searchBar.add(searchBtn);
         searchBar.add(resetBtn);
         add(searchBar, BorderLayout.NORTH);
@@ -72,28 +75,28 @@ public class DoctorsPanel extends JPanel {
         add(UiTheme.wrapTable(table), BorderLayout.CENTER);
 
         if (isAdmin) {
-            JPanel formCard = UiTheme.cardPanel("Doctor Details (Admin)");
+            JPanel formCard = UiTheme.cardPanel(I18n.t("doctors.card"));
             formCard.setLayout(new GridBagLayout());
             GridBagConstraints gbc = new GridBagConstraints();
             gbc.insets = new Insets(4, 6, 4, 6);
-            gbc.anchor = GridBagConstraints.WEST;
+            gbc.anchor = GridBagConstraints.LINE_START;
 
-            gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel("Doctor Name*:"), gbc);
+            gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel(I18n.t("doctors.name")), gbc);
             gbc.gridx = 1; formCard.add(nameField, gbc);
-            gbc.gridx = 2; formCard.add(new JLabel("Specialization*:"), gbc);
+            gbc.gridx = 2; formCard.add(new JLabel(I18n.t("doctors.spec")), gbc);
             gbc.gridx = 3; formCard.add(specField, gbc);
 
-            gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel("Phone*:"), gbc);
+            gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel(I18n.t("doctors.phone")), gbc);
             gbc.gridx = 1; formCard.add(phoneField, gbc);
-            gbc.gridx = 2; formCard.add(new JLabel("Email:"), gbc);
+            gbc.gridx = 2; formCard.add(new JLabel(I18n.t("doctors.email")), gbc);
             gbc.gridx = 3; formCard.add(emailField, gbc);
 
-            JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+            JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
             btnRow.setOpaque(false);
-            JButton addBtn = UiTheme.createButton("Add Doctor", UiTheme.SUCCESS);
-            JButton updateBtn = UiTheme.createButton("Update Selected", UiTheme.PRIMARY);
-            JButton deleteBtn = UiTheme.createButton("Delete Selected", UiTheme.DANGER);
-            JButton clearBtn = UiTheme.createButton("Clear Form", UiTheme.NEUTRAL);
+            JButton addBtn = UiTheme.createButton(I18n.t("doctors.add"), UiTheme.SUCCESS);
+            JButton updateBtn = UiTheme.createButton(I18n.t("doctors.update"), UiTheme.PRIMARY);
+            JButton deleteBtn = UiTheme.createButton(I18n.t("doctors.delete"), UiTheme.DANGER);
+            JButton clearBtn = UiTheme.createButton(I18n.t("btn.clear"), UiTheme.NEUTRAL);
             btnRow.add(addBtn);
             btnRow.add(updateBtn);
             btnRow.add(deleteBtn);
@@ -151,7 +154,7 @@ public class DoctorsPanel extends JPanel {
             clearForm();
             loadDoctors(searchField.getText());
             onDataChanged.run();
-            UiTheme.showInfo(this, "Doctor added successfully.");
+            UiTheme.showInfo(this, I18n.t("doctors.msg.added"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
@@ -159,7 +162,7 @@ public class DoctorsPanel extends JPanel {
 
     private void updateDoctor() {
         if (selectedId == null) {
-            UiTheme.showError(this, "Please select a doctor from the table first.");
+            UiTheme.showError(this, I18n.t("doctors.msg.select"));
             return;
         }
         try {
@@ -167,7 +170,7 @@ public class DoctorsPanel extends JPanel {
             clearForm();
             loadDoctors(searchField.getText());
             onDataChanged.run();
-            UiTheme.showInfo(this, "Doctor updated successfully.");
+            UiTheme.showInfo(this, I18n.t("doctors.msg.updated"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
@@ -175,11 +178,11 @@ public class DoctorsPanel extends JPanel {
 
     private void deleteDoctor() {
         if (selectedId == null) {
-            UiTheme.showError(this, "Please select a doctor from the table first.");
+            UiTheme.showError(this, I18n.t("doctors.msg.select"));
             return;
         }
         int confirm = JOptionPane.showConfirmDialog(
-                this, "Delete selected doctor? (Fails if doctor has existing appointments)", "Confirm Delete", JOptionPane.YES_NO_OPTION
+                this, I18n.t("doctors.msg.confirm_del"), I18n.t("msg.confirm"), JOptionPane.YES_NO_OPTION
         );
         if (confirm != JOptionPane.YES_OPTION) return;
         try {
@@ -187,7 +190,7 @@ public class DoctorsPanel extends JPanel {
             clearForm();
             loadDoctors(searchField.getText());
             onDataChanged.run();
-            UiTheme.showInfo(this, "Doctor deleted.");
+            UiTheme.showInfo(this, I18n.t("doctors.msg.deleted"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }

@@ -13,7 +13,6 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -36,10 +35,13 @@ public class AdminPanel extends JPanel {
     private final JComboBox<UserRole> roleCombo = new JComboBox<>(UserRole.values());
     private final JComboBox<Doctor> doctorCombo = new JComboBox<>();
 
-    private final JLabel backupStatusLabel = new JLabel("Backups folder: " + DatabaseManager.getBackupDir());
+    private final JLabel backupStatusLabel = new JLabel(I18n.t("admin.backup_dir") + " " + DatabaseManager.getBackupDir());
 
     private final DefaultTableModel userTableModel = new DefaultTableModel(
-            new String[]{"ID", "Username", "Full Name", "Role", "Doctor ID", "Active"}, 0
+            new String[]{
+                    I18n.t("admin.col.id"), I18n.t("admin.col.username"), I18n.t("admin.col.fullname"),
+                    I18n.t("admin.col.role"), I18n.t("admin.col.docid"), I18n.t("admin.col.active")
+            }, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) { return false; }
@@ -50,8 +52,9 @@ public class AdminPanel extends JPanel {
     public AdminPanel(ClinicService service) {
         this.service = service;
         setLayout(new BorderLayout(10, 12));
-        setBackground(UiTheme.BG_CANVAS);
+        setBackground(UiTheme.bgCanvas());
         initUi();
+        UiTheme.applyLabelColors(this);
         refresh();
     }
 
@@ -62,42 +65,39 @@ public class AdminPanel extends JPanel {
         UiTheme.styleInput(roleCombo);
         UiTheme.styleInput(doctorCombo);
 
-        // Backup Bar at Top
-        JPanel backupCard = UiTheme.cardPanel("Database Backup & Security");
-        backupCard.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 4));
-        JButton backupNowBtn = UiTheme.createButton("Run Database Backup Now", UiTheme.PRIMARY);
+        JPanel backupCard = UiTheme.cardPanel(I18n.t("admin.backup_card"));
+        backupCard.setLayout(new FlowLayout(FlowLayout.LEADING, 10, 4));
+        JButton backupNowBtn = UiTheme.createButton(I18n.t("admin.backup_btn"), UiTheme.PRIMARY);
         backupCard.add(backupNowBtn);
         backupCard.add(backupStatusLabel);
         add(backupCard, BorderLayout.NORTH);
 
-        // Users Table
         userTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(UiTheme.wrapTable(userTable), BorderLayout.CENTER);
 
-        // Create / Manage User Form
-        JPanel formCard = UiTheme.cardPanel("User & Role Management (Admin Only)");
+        JPanel formCard = UiTheme.cardPanel(I18n.t("admin.user_card"));
         formCard.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(4, 6, 4, 6);
-        gbc.anchor = GridBagConstraints.WEST;
+        gbc.anchor = GridBagConstraints.LINE_START;
 
-        gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel("Username*:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel(I18n.t("admin.username")), gbc);
         gbc.gridx = 1; formCard.add(usernameField, gbc);
-        gbc.gridx = 2; formCard.add(new JLabel("Password*:"), gbc);
+        gbc.gridx = 2; formCard.add(new JLabel(I18n.t("admin.password")), gbc);
         gbc.gridx = 3; formCard.add(passwordField, gbc);
-        gbc.gridx = 4; formCard.add(new JLabel("Role*:"), gbc);
+        gbc.gridx = 4; formCard.add(new JLabel(I18n.t("admin.role")), gbc);
         gbc.gridx = 5; formCard.add(roleCombo, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel("Full Name*:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel(I18n.t("admin.fullname")), gbc);
         gbc.gridx = 1; formCard.add(fullNameField, gbc);
-        gbc.gridx = 2; formCard.add(new JLabel("Link Doctor (if DOCTOR):"), gbc);
+        gbc.gridx = 2; formCard.add(new JLabel(I18n.t("admin.link_doc")), gbc);
         gbc.gridx = 3; gbc.gridwidth = 3; formCard.add(doctorCombo, gbc);
 
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
         btnRow.setOpaque(false);
-        JButton createBtn = UiTheme.createButton("Create User", UiTheme.SUCCESS);
-        JButton toggleBtn = UiTheme.createButton("Toggle Active", UiTheme.WARNING);
-        JButton resetPwBtn = UiTheme.createButton("Reset Password", UiTheme.PRIMARY);
+        JButton createBtn = UiTheme.createButton(I18n.t("admin.create_user"), UiTheme.SUCCESS);
+        JButton toggleBtn = UiTheme.createButton(I18n.t("admin.toggle_active"), UiTheme.WARNING);
+        JButton resetPwBtn = UiTheme.createButton(I18n.t("admin.reset_pw"), UiTheme.PRIMARY);
         btnRow.add(createBtn);
         btnRow.add(toggleBtn);
         btnRow.add(resetPwBtn);
@@ -139,8 +139,8 @@ public class AdminPanel extends JPanel {
     private void runBackup() {
         try {
             File file = backupService.performBackup();
-            backupStatusLabel.setText("Last backup: " + file.getName() + " (" + file.length() + " bytes)");
-            UiTheme.showInfo(this, "Database backup saved to:\n" + file.getAbsolutePath());
+            backupStatusLabel.setText(I18n.t("admin.last_backup") + " " + file.getName() + " (" + file.length() + " bytes)");
+            UiTheme.showInfo(this, I18n.t("admin.msg.backup_saved") + "\n" + file.getAbsolutePath());
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
@@ -162,7 +162,7 @@ public class AdminPanel extends JPanel {
             passwordField.setText("");
             fullNameField.setText("");
             refresh();
-            UiTheme.showInfo(this, "User created successfully.");
+            UiTheme.showInfo(this, I18n.t("admin.msg.user_created"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
@@ -170,7 +170,7 @@ public class AdminPanel extends JPanel {
 
     private void toggleActive() {
         if (selectedUserId == null) {
-            UiTheme.showError(this, "Please select a user from the table first.");
+            UiTheme.showError(this, I18n.t("admin.msg.select_user"));
             return;
         }
         int row = userTable.getSelectedRow();
@@ -178,7 +178,7 @@ public class AdminPanel extends JPanel {
         try {
             service.setUserActive(selectedUserId, !current);
             refresh();
-            UiTheme.showInfo(this, "User status updated.");
+            UiTheme.showInfo(this, I18n.t("admin.msg.status_updated"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
@@ -186,14 +186,14 @@ public class AdminPanel extends JPanel {
 
     private void resetPassword() {
         if (selectedUserId == null) {
-            UiTheme.showError(this, "Please select a user from the table first.");
+            UiTheme.showError(this, I18n.t("admin.msg.select_user"));
             return;
         }
-        String newPw = JOptionPane.showInputDialog(this, "Enter new password (min 6 chars):");
+        String newPw = JOptionPane.showInputDialog(this, I18n.t("admin.msg.enter_pw"));
         if (newPw == null) return;
         try {
             service.resetUserPassword(selectedUserId, newPw);
-            UiTheme.showInfo(this, "Password updated successfully.");
+            UiTheme.showInfo(this, I18n.t("admin.msg.pw_updated"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }

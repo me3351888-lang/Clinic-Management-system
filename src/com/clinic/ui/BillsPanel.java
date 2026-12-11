@@ -10,7 +10,6 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -28,13 +27,16 @@ public class BillsPanel extends JPanel {
     private final ClinicService service;
 
     private final JComboBox<Appointment> appointmentCombo = new JComboBox<>();
-    private final JLabel totalPaidLabel = new JLabel("Total Paid for Appt: -");
+    private final JLabel totalPaidLabel = new JLabel(I18n.t("bill.total") + " -");
     private final JTextField amountField = new JTextField(10);
     private final JTextField billDateField = new JTextField(LocalDate.now().toString(), 10);
     private final JComboBox<String> statusCombo = new JComboBox<>(new String[]{"PAID", "PENDING", "CANCELLED"});
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{"bill_id", "patient_id", "patient_name", "appointment_id", "amount", "bill_date", "payment_status"}, 0
+            new String[]{
+                    I18n.t("bill.col.id"), I18n.t("bill.col.pid"), I18n.t("bill.col.pname"),
+                    I18n.t("bill.col.aid"), I18n.t("bill.col.amount"), I18n.t("bill.col.date"), I18n.t("bill.col.status")
+            }, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) { return false; }
@@ -45,8 +47,9 @@ public class BillsPanel extends JPanel {
     public BillsPanel(ClinicService service) {
         this.service = service;
         setLayout(new BorderLayout(10, 12));
-        setBackground(UiTheme.BG_CANVAS);
+        setBackground(UiTheme.bgCanvas());
         initUi();
+        UiTheme.applyLabelColors(this);
         refresh();
     }
 
@@ -59,35 +62,35 @@ public class BillsPanel extends JPanel {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(UiTheme.wrapTable(table), BorderLayout.CENTER);
 
-        JPanel formCard = UiTheme.cardPanel("Bills (Multiple Bills per Appointment)");
+        JPanel formCard = UiTheme.cardPanel(I18n.t("bill.card"));
         formCard.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(4, 6, 4, 6);
-        gbc.anchor = GridBagConstraints.WEST;
+        gbc.anchor = GridBagConstraints.LINE_START;
 
-        gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel("Appointment*:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel(I18n.t("bill.appt")), gbc);
         gbc.gridx = 1; gbc.gridwidth = 3; formCard.add(appointmentCombo, gbc);
         gbc.gridx = 4; gbc.gridwidth = 2; formCard.add(totalPaidLabel, gbc);
 
         gbc.gridwidth = 1;
-        gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel("Amount*:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel(I18n.t("bill.amount")), gbc);
         gbc.gridx = 1; formCard.add(amountField, gbc);
-        gbc.gridx = 2; formCard.add(new JLabel("Bill Date (YYYY-MM-DD)*:"), gbc);
+        gbc.gridx = 2; formCard.add(new JLabel(I18n.t("bill.date")), gbc);
         gbc.gridx = 3; formCard.add(billDateField, gbc);
-        gbc.gridx = 4; formCard.add(new JLabel("Payment Status:"), gbc);
+        gbc.gridx = 4; formCard.add(new JLabel(I18n.t("bill.status")), gbc);
         gbc.gridx = 5; formCard.add(statusCombo, gbc);
 
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
         btnRow.setOpaque(false);
-        JButton addBtn = UiTheme.createButton("Create Bill", UiTheme.SUCCESS);
-        JButton markPaidBtn = UiTheme.createButton("Mark PAID", UiTheme.PRIMARY);
-        JButton cancelBtn = UiTheme.createButton("Mark CANCELLED", UiTheme.WARNING);
+        JButton addBtn = UiTheme.createButton(I18n.t("bill.create"), UiTheme.SUCCESS);
+        JButton markPaidBtn = UiTheme.createButton(I18n.t("bill.paid"), UiTheme.PRIMARY);
+        JButton cancelBtn = UiTheme.createButton(I18n.t("bill.cancel"), UiTheme.WARNING);
         btnRow.add(addBtn);
         btnRow.add(markPaidBtn);
         btnRow.add(cancelBtn);
 
         if (AccessControl.hasRole(UserRole.ADMIN)) {
-            JButton deleteBtn = UiTheme.createButton("Delete Bill", UiTheme.DANGER);
+            JButton deleteBtn = UiTheme.createButton(I18n.t("bill.delete"), UiTheme.DANGER);
             btnRow.add(deleteBtn);
             deleteBtn.addActionListener(e -> deleteBill());
         }
@@ -132,21 +135,21 @@ public class BillsPanel extends JPanel {
     private void updateSummary() {
         Appointment a = (Appointment) appointmentCombo.getSelectedItem();
         if (a == null) {
-            totalPaidLabel.setText("Total Paid for Appt: -");
+            totalPaidLabel.setText(I18n.t("bill.total") + " -");
             return;
         }
         try {
             BigDecimal paid = service.getTotalPaidForAppointment(a.getAppointmentId());
-            totalPaidLabel.setText("Total Paid for Appt: " + paid);
+            totalPaidLabel.setText(I18n.t("bill.total") + " " + paid);
         } catch (Exception ignored) {
-            totalPaidLabel.setText("Total Paid for Appt: -");
+            totalPaidLabel.setText(I18n.t("bill.total") + " -");
         }
     }
 
     private void addBill() {
         Appointment a = (Appointment) appointmentCombo.getSelectedItem();
         if (a == null) {
-            UiTheme.showError(this, "Please select an appointment.");
+            UiTheme.showError(this, I18n.t("bill.msg.select_appt"));
             return;
         }
         try {
@@ -157,7 +160,7 @@ public class BillsPanel extends JPanel {
             );
             amountField.setText("");
             refresh();
-            UiTheme.showInfo(this, "Bill recorded.");
+            UiTheme.showInfo(this, I18n.t("bill.msg.created"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
@@ -165,13 +168,13 @@ public class BillsPanel extends JPanel {
 
     private void changeStatus(String newStatus) {
         if (selectedBillId == null) {
-            UiTheme.showError(this, "Please select a bill row first.");
+            UiTheme.showError(this, I18n.t("bill.msg.select_row"));
             return;
         }
         try {
             service.updateBillStatus(selectedBillId, newStatus);
             refresh();
-            UiTheme.showInfo(this, "Bill payment_status updated to " + newStatus + ".");
+            UiTheme.showInfo(this, newStatus);
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
@@ -179,14 +182,14 @@ public class BillsPanel extends JPanel {
 
     private void deleteBill() {
         if (selectedBillId == null) {
-            UiTheme.showError(this, "Please select a bill row first.");
+            UiTheme.showError(this, I18n.t("bill.msg.select_row"));
             return;
         }
         try {
             service.deleteBill(selectedBillId);
             selectedBillId = null;
             refresh();
-            UiTheme.showInfo(this, "Bill deleted.");
+            UiTheme.showInfo(this, I18n.t("bill.msg.deleted"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }

@@ -34,7 +34,11 @@ public class MedicalRecordsPanel extends JPanel {
     private final JTextArea notesArea = new JTextArea(2, 30);
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{"record_id", "patient_id", "patient_name", "appointment_id", "diagnosis", "treatment", "record_date", "notes"}, 0
+            new String[]{
+                    I18n.t("rec.col.id"), I18n.t("rec.col.pid"), I18n.t("rec.col.pname"),
+                    I18n.t("rec.col.aid"), I18n.t("rec.col.diag"), I18n.t("rec.col.treat"),
+                    I18n.t("rec.col.date"), I18n.t("rec.col.notes")
+            }, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) { return false; }
@@ -45,8 +49,9 @@ public class MedicalRecordsPanel extends JPanel {
     public MedicalRecordsPanel(ClinicService service) {
         this.service = service;
         setLayout(new BorderLayout(10, 12));
-        setBackground(UiTheme.BG_CANVAS);
+        setBackground(UiTheme.bgCanvas());
         initUi();
+        UiTheme.applyLabelColors(this);
         refresh();
     }
 
@@ -60,40 +65,40 @@ public class MedicalRecordsPanel extends JPanel {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(UiTheme.wrapTable(table), BorderLayout.CENTER);
 
-        JPanel formCard = UiTheme.cardPanel("Medical Records (1-to-1 per Appointment)");
+        JPanel formCard = UiTheme.cardPanel(I18n.t("rec.card"));
         formCard.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(4, 6, 4, 6);
-        gbc.anchor = GridBagConstraints.NORTHWEST;
+        gbc.anchor = GridBagConstraints.FIRST_LINE_START;
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel("Appointment*:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel(I18n.t("rec.appt")), gbc);
         gbc.gridx = 1; formCard.add(appointmentCombo, gbc);
-        gbc.gridx = 2; formCard.add(new JLabel("Record Date (YYYY-MM-DD)*:"), gbc);
+        gbc.gridx = 2; formCard.add(new JLabel(I18n.t("rec.date")), gbc);
         gbc.gridx = 3; formCard.add(recordDateField, gbc);
 
-        gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel("Diagnosis*:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel(I18n.t("rec.diagnosis")), gbc);
         gbc.gridx = 1; gbc.gridwidth = 3; formCard.add(new JScrollPane(diagnosisArea), gbc);
 
         gbc.gridwidth = 1;
-        gbc.gridx = 0; gbc.gridy = 2; formCard.add(new JLabel("Treatment*:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 2; formCard.add(new JLabel(I18n.t("rec.treatment")), gbc);
         gbc.gridx = 1; gbc.gridwidth = 3; formCard.add(new JScrollPane(treatmentArea), gbc);
 
         gbc.gridwidth = 1;
-        gbc.gridx = 0; gbc.gridy = 3; formCard.add(new JLabel("Notes:"), gbc);
+        gbc.gridx = 0; gbc.gridy = 3; formCard.add(new JLabel(I18n.t("rec.notes")), gbc);
         gbc.gridx = 1; gbc.gridwidth = 3; formCard.add(new JScrollPane(notesArea), gbc);
 
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
         btnRow.setOpaque(false);
-        JButton saveBtn = UiTheme.createButton("Save / Update Record", UiTheme.SUCCESS);
-        JButton loadBtn = UiTheme.createButton("Load for Selected Appt", UiTheme.PRIMARY);
-        JButton clearBtn = UiTheme.createButton("Clear", UiTheme.NEUTRAL);
+        JButton saveBtn = UiTheme.createButton(I18n.t("rec.save"), UiTheme.SUCCESS);
+        JButton loadBtn = UiTheme.createButton(I18n.t("rec.load"), UiTheme.PRIMARY);
+        JButton clearBtn = UiTheme.createButton(I18n.t("btn.clear"), UiTheme.NEUTRAL);
         btnRow.add(saveBtn);
         btnRow.add(loadBtn);
         btnRow.add(clearBtn);
 
         if (AccessControl.hasRole(UserRole.ADMIN)) {
-            JButton deleteBtn = UiTheme.createButton("Delete Record", UiTheme.DANGER);
+            JButton deleteBtn = UiTheme.createButton(I18n.t("rec.delete"), UiTheme.DANGER);
             btnRow.add(deleteBtn);
             deleteBtn.addActionListener(e -> deleteRecord());
         }
@@ -158,7 +163,7 @@ public class MedicalRecordsPanel extends JPanel {
                 treatmentArea.setText("");
                 recordDateField.setText(LocalDate.now().toString());
                 notesArea.setText("");
-                UiTheme.showInfo(this, "No medical record exists yet for this appointment. You can create one now.");
+                UiTheme.showInfo(this, I18n.t("rec.msg.none"));
             } else {
                 selectedRecordId = m.getRecordId();
                 diagnosisArea.setText(m.getDiagnosis());
@@ -174,7 +179,7 @@ public class MedicalRecordsPanel extends JPanel {
     private void saveRecord() {
         Appointment a = (Appointment) appointmentCombo.getSelectedItem();
         if (a == null) {
-            UiTheme.showError(this, "Please select an appointment.");
+            UiTheme.showError(this, I18n.t("rec.msg.select_appt"));
             return;
         }
         try {
@@ -185,7 +190,7 @@ public class MedicalRecordsPanel extends JPanel {
             );
             clearForm();
             refresh();
-            UiTheme.showInfo(this, "Medical record saved.");
+            UiTheme.showInfo(this, I18n.t("rec.msg.saved"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
@@ -193,14 +198,14 @@ public class MedicalRecordsPanel extends JPanel {
 
     private void deleteRecord() {
         if (selectedRecordId == null) {
-            UiTheme.showError(this, "Please select a record from the table first.");
+            UiTheme.showError(this, I18n.t("rec.msg.select_row"));
             return;
         }
         try {
             service.deleteMedicalRecord(selectedRecordId);
             clearForm();
             refresh();
-            UiTheme.showInfo(this, "Medical record deleted.");
+            UiTheme.showInfo(this, I18n.t("rec.msg.deleted"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }

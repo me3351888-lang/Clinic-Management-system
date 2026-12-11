@@ -4,6 +4,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
@@ -12,10 +13,12 @@ import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.border.Border;
+import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -26,10 +29,12 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 public final class UiTheme {
-    // Design System Color Tokens (Medical Teal & Slate)
+    private static boolean darkMode = false;
+
+    // Static Brand & Semantic Tokens
     public static final Color PRIMARY = new Color(15, 118, 110);        // #0F766E
-    public static final Color PRIMARY_DARK = new Color(17, 94, 89);    // #115E59
     public static final Color PRIMARY_LIGHT = new Color(204, 251, 241); // #CCFBF1
+    public static final Color PRIMARY_DARK_SEL = new Color(19, 78, 74); // #134E4A
     public static final Color ACCENT = new Color(20, 184, 166);        // #14B8A6
 
     public static final Color SIDEBAR_BG = new Color(15, 23, 42);      // #0F172A
@@ -41,13 +46,6 @@ public final class UiTheme {
     public static final Color WARNING = new Color(217, 119, 6);        // #D97706
     public static final Color NEUTRAL = new Color(100, 116, 139);      // #64748B
 
-    public static final Color BG_CANVAS = new Color(241, 245, 249);    // #F1F5F9
-    public static final Color SURFACE = Color.WHITE;
-    public static final Color BORDER_COLOR = new Color(226, 232, 240); // #E2E8F0
-    public static final Color TEXT_PRIMARY = new Color(15, 23, 42);    // #0F172A
-    public static final Color TEXT_MUTED = new Color(100, 116, 139);   // #64748B
-    public static final Color TABLE_ALT = new Color(248, 250, 252);    // #F8FAFC
-
     // Typography
     public static final Font TITLE_FONT = new Font("Segoe UI", Font.BOLD, 20);
     public static final Font SECTION_FONT = new Font("Segoe UI", Font.BOLD, 13);
@@ -56,21 +54,66 @@ public final class UiTheme {
 
     private UiTheme() {}
 
+    public static boolean isDark() { return darkMode; }
+    public static void setDark(boolean dark) { darkMode = dark; }
+    public static void toggleDark() { darkMode = !darkMode; }
+
+    // Dynamic Theme Tokens
+    public static Color bgCanvas() {
+        return darkMode ? new Color(11, 17, 32) : new Color(241, 245, 249);
+    }
+
+    public static Color surface() {
+        return darkMode ? new Color(30, 41, 59) : Color.WHITE;
+    }
+
+    public static Color borderColor() {
+        return darkMode ? new Color(51, 65, 85) : new Color(226, 232, 240);
+    }
+
+    public static Color textPrimary() {
+        return darkMode ? new Color(241, 245, 249) : new Color(15, 23, 42);
+    }
+
+    public static Color textMuted() {
+        return darkMode ? new Color(148, 163, 184) : new Color(100, 116, 139);
+    }
+
+    public static Color tableAlt() {
+        return darkMode ? new Color(22, 32, 50) : new Color(248, 250, 252);
+    }
+
+    public static Color tableHeaderBg() {
+        return darkMode ? new Color(15, 23, 42) : new Color(248, 250, 252);
+    }
+
+    public static Color tableHeaderFg() {
+        return darkMode ? new Color(203, 213, 225) : new Color(51, 65, 85);
+    }
+
+    public static Color inputBg() {
+        return darkMode ? new Color(15, 23, 42) : Color.WHITE;
+    }
+
+    public static Color inputBorder() {
+        return darkMode ? new Color(71, 85, 105) : new Color(203, 213, 225);
+    }
+
     public static JButton createButton(String text, Color bg) {
         return new ModernButton(text, bg);
     }
 
     public static JPanel cardPanel(String title) {
-        RoundedPanel p = new RoundedPanel(12, SURFACE, BORDER_COLOR);
+        RoundedPanel p = new RoundedPanel(12, surface(), borderColor());
         p.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createEmptyBorder(2, 2, 2, 2),
                 BorderFactory.createTitledBorder(
                         BorderFactory.createEmptyBorder(6, 10, 8, 10),
                         title,
-                        javax.swing.border.TitledBorder.LEFT,
-                        javax.swing.border.TitledBorder.TOP,
+                        TitledBorder.LEADING,
+                        TitledBorder.TOP,
                         SECTION_FONT,
-                        PRIMARY
+                        darkMode ? ACCENT : PRIMARY
                 )
         ));
         return p;
@@ -79,18 +122,32 @@ public final class UiTheme {
     public static void styleInput(JComponent comp) {
         comp.setFont(BODY_FONT);
         if (comp instanceof JTextField || comp instanceof JPasswordField) {
-            comp.setBackground(Color.WHITE);
-            comp.setForeground(TEXT_PRIMARY);
-            Border line = BorderFactory.createLineBorder(new Color(203, 213, 225), 1, true);
+            comp.setBackground(inputBg());
+            comp.setForeground(textPrimary());
+            if (comp instanceof JTextField tf) {
+                tf.setCaretColor(textPrimary());
+            }
+            Border line = BorderFactory.createLineBorder(inputBorder(), 1, true);
             Border pad = BorderFactory.createEmptyBorder(5, 8, 5, 8);
             comp.setBorder(BorderFactory.createCompoundBorder(line, pad));
         } else if (comp instanceof JComboBox) {
-            comp.setBackground(Color.WHITE);
-            comp.setForeground(TEXT_PRIMARY);
-        } else if (comp instanceof JTextArea) {
-            comp.setBackground(Color.WHITE);
-            comp.setForeground(TEXT_PRIMARY);
-            comp.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+            comp.setBackground(inputBg());
+            comp.setForeground(textPrimary());
+        } else if (comp instanceof JTextArea ta) {
+            ta.setBackground(inputBg());
+            ta.setForeground(textPrimary());
+            ta.setCaretColor(textPrimary());
+            ta.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+        }
+    }
+
+    public static void applyLabelColors(Container container) {
+        for (Component c : container.getComponents()) {
+            if (c instanceof JLabel lbl) {
+                lbl.setForeground(textPrimary());
+            } else if (c instanceof Container child) {
+                applyLabelColors(child);
+            }
         }
     }
 
@@ -99,18 +156,20 @@ public final class UiTheme {
         table.setRowHeight(32);
         table.setShowVerticalLines(false);
         table.setShowHorizontalLines(true);
-        table.setGridColor(BORDER_COLOR);
-        table.setSelectionBackground(PRIMARY_LIGHT);
-        table.setSelectionForeground(TEXT_PRIMARY);
+        table.setGridColor(borderColor());
+        table.setBackground(surface());
+        table.setForeground(textPrimary());
+        table.setSelectionBackground(darkMode ? PRIMARY_DARK_SEL : PRIMARY_LIGHT);
+        table.setSelectionForeground(textPrimary());
         table.setIntercellSpacing(new Dimension(0, 1));
         table.setFillsViewportHeight(true);
 
         JTableHeader header = table.getTableHeader();
         header.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        header.setBackground(TABLE_ALT);
-        header.setForeground(new Color(51, 65, 85));
+        header.setBackground(tableHeaderBg());
+        header.setForeground(tableHeaderFg());
         header.setPreferredSize(new Dimension(0, 36));
-        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_COLOR));
+        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, borderColor()));
 
         DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
             @Override
@@ -118,11 +177,11 @@ public final class UiTheme {
                                                            boolean hasFocus, int row, int column) {
                 Component c = super.getTableCellRendererComponent(t, value, isSelected, hasFocus, row, column);
                 if (!isSelected) {
-                    c.setBackground(row % 2 == 0 ? Color.WHITE : TABLE_ALT);
-                    c.setForeground(TEXT_PRIMARY);
+                    c.setBackground(row % 2 == 0 ? surface() : tableAlt());
+                    c.setForeground(textPrimary());
                 } else {
-                    c.setBackground(PRIMARY_LIGHT);
-                    c.setForeground(TEXT_PRIMARY);
+                    c.setBackground(darkMode ? PRIMARY_DARK_SEL : PRIMARY_LIGHT);
+                    c.setForeground(textPrimary());
                 }
                 setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
                 return c;
@@ -135,25 +194,24 @@ public final class UiTheme {
     public static JScrollPane wrapTable(JTable table) {
         styleTable(table);
         JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(BorderFactory.createLineBorder(BORDER_COLOR, 1, true));
-        scroll.getViewport().setBackground(Color.WHITE);
+        scroll.setBorder(BorderFactory.createLineBorder(borderColor(), 1, true));
+        scroll.getViewport().setBackground(surface());
         return scroll;
     }
 
     public static void showError(Component parent, String message) {
-        JOptionPane.showMessageDialog(parent, message, "Error", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(parent, message, I18n.t("msg.error"), JOptionPane.ERROR_MESSAGE);
     }
 
     public static void showError(Component parent, Exception ex) {
         String msg = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
-        JOptionPane.showMessageDialog(parent, msg, "Error", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(parent, msg, I18n.t("msg.error"), JOptionPane.ERROR_MESSAGE);
     }
 
     public static void showInfo(Component parent, String message) {
-        JOptionPane.showMessageDialog(parent, message, "Success", JOptionPane.INFORMATION_MESSAGE);
+        JOptionPane.showMessageDialog(parent, message, I18n.t("msg.success"), JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // Custom rounded button that renders reliably across all OS Look & Feels
     public static class ModernButton extends JButton {
         private final Color baseColor;
         private final Color hoverColor;

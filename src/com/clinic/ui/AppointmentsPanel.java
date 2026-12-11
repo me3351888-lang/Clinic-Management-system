@@ -11,7 +11,6 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -38,7 +37,10 @@ public class AppointmentsPanel extends JPanel {
     private final JComboBox<String> statusCombo = new JComboBox<>(new String[]{"SCHEDULED", "COMPLETED", "CANCELLED"});
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{"appointment_id", "patient_name", "doctor_name", "appointment_date", "appointment_time", "status"}, 0
+            new String[]{
+                    I18n.t("appt.col.id"), I18n.t("appt.col.patient"), I18n.t("appt.col.doctor"),
+                    I18n.t("appt.col.date"), I18n.t("appt.col.time"), I18n.t("appt.col.status")
+            }, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) { return false; }
@@ -50,8 +52,9 @@ public class AppointmentsPanel extends JPanel {
         this.service = service;
         this.onDataChanged = onDataChanged;
         setLayout(new BorderLayout(10, 12));
-        setBackground(UiTheme.BG_CANVAS);
+        setBackground(UiTheme.bgCanvas());
         initUi();
+        UiTheme.applyLabelColors(this);
         refresh();
     }
 
@@ -67,14 +70,14 @@ public class AppointmentsPanel extends JPanel {
         UiTheme.styleInput(timeField);
         UiTheme.styleInput(statusCombo);
 
-        JPanel topBar = new UiTheme.RoundedPanel(12, UiTheme.SURFACE, UiTheme.BORDER_COLOR);
-        topBar.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 10));
-        topBar.add(new JLabel("Search (Patient / Doctor):"));
+        JPanel topBar = new UiTheme.RoundedPanel(12, UiTheme.surface(), UiTheme.borderColor());
+        topBar.setLayout(new FlowLayout(FlowLayout.LEADING, 10, 10));
+        topBar.add(new JLabel(I18n.t("appt.search")));
         topBar.add(searchField);
-        topBar.add(new JLabel("Status:"));
+        topBar.add(new JLabel(I18n.t("appt.status")));
         topBar.add(statusFilterCombo);
-        JButton searchBtn = UiTheme.createButton("Filter", UiTheme.PRIMARY);
-        JButton resetBtn = UiTheme.createButton("Reset", UiTheme.NEUTRAL);
+        JButton searchBtn = UiTheme.createButton(I18n.t("btn.filter"), UiTheme.PRIMARY);
+        JButton resetBtn = UiTheme.createButton(I18n.t("btn.reset"), UiTheme.NEUTRAL);
         topBar.add(searchBtn);
         topBar.add(resetBtn);
         add(topBar, BorderLayout.NORTH);
@@ -82,34 +85,34 @@ public class AppointmentsPanel extends JPanel {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(UiTheme.wrapTable(table), BorderLayout.CENTER);
 
-        JPanel formCard = UiTheme.cardPanel("Appointment Management");
+        JPanel formCard = UiTheme.cardPanel(I18n.t("appt.card"));
         formCard.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(4, 6, 4, 6);
-        gbc.anchor = GridBagConstraints.WEST;
+        gbc.anchor = GridBagConstraints.LINE_START;
 
         if (canSchedule) {
-            gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel("Patient*:"), gbc);
+            gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel(I18n.t("appt.patient")), gbc);
             gbc.gridx = 1; formCard.add(patientCombo, gbc);
-            gbc.gridx = 2; formCard.add(new JLabel("Doctor*:"), gbc);
+            gbc.gridx = 2; formCard.add(new JLabel(I18n.t("appt.doctor")), gbc);
             gbc.gridx = 3; formCard.add(doctorCombo, gbc);
 
-            gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel("Date (YYYY-MM-DD)*:"), gbc);
+            gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel(I18n.t("appt.date")), gbc);
             gbc.gridx = 1; formCard.add(dateField, gbc);
-            gbc.gridx = 2; formCard.add(new JLabel("Time (HH:MM)*:"), gbc);
+            gbc.gridx = 2; formCard.add(new JLabel(I18n.t("appt.time")), gbc);
             gbc.gridx = 3; formCard.add(timeField, gbc);
 
-            gbc.gridx = 0; gbc.gridy = 2; formCard.add(new JLabel("Status:"), gbc);
+            gbc.gridx = 0; gbc.gridy = 2; formCard.add(new JLabel(I18n.t("appt.status")), gbc);
             gbc.gridx = 1; formCard.add(statusCombo, gbc);
         }
 
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
         btnRow.setOpaque(false);
         if (canSchedule) {
-            JButton scheduleBtn = UiTheme.createButton("Schedule Appointment", UiTheme.SUCCESS);
-            JButton updateBtn = UiTheme.createButton("Update Selected", UiTheme.PRIMARY);
-            JButton cancelBtn = UiTheme.createButton("Cancel Selected", UiTheme.DANGER);
-            JButton clearBtn = UiTheme.createButton("Clear", UiTheme.NEUTRAL);
+            JButton scheduleBtn = UiTheme.createButton(I18n.t("appt.schedule"), UiTheme.SUCCESS);
+            JButton updateBtn = UiTheme.createButton(I18n.t("appt.update"), UiTheme.PRIMARY);
+            JButton cancelBtn = UiTheme.createButton(I18n.t("appt.cancel"), UiTheme.DANGER);
+            JButton clearBtn = UiTheme.createButton(I18n.t("btn.clear"), UiTheme.NEUTRAL);
             btnRow.add(scheduleBtn);
             btnRow.add(updateBtn);
             btnRow.add(cancelBtn);
@@ -121,7 +124,7 @@ public class AppointmentsPanel extends JPanel {
             clearBtn.addActionListener(e -> clearForm());
         }
         if (isDoctor || AccessControl.hasRole(UserRole.ADMIN)) {
-            JButton completeBtn = UiTheme.createButton("Mark Completed", UiTheme.WARNING);
+            JButton completeBtn = UiTheme.createButton(I18n.t("appt.complete"), UiTheme.WARNING);
             btnRow.add(completeBtn);
             completeBtn.addActionListener(e -> completeAppointment());
         }
@@ -191,7 +194,7 @@ public class AppointmentsPanel extends JPanel {
         Patient p = (Patient) patientCombo.getSelectedItem();
         Doctor d = (Doctor) doctorCombo.getSelectedItem();
         if (p == null || d == null) {
-            UiTheme.showError(this, "Please ensure at least one patient and one doctor exist.");
+            UiTheme.showError(this, I18n.t("appt.msg.need_pd"));
             return;
         }
         try {
@@ -199,7 +202,7 @@ public class AppointmentsPanel extends JPanel {
             clearForm();
             loadAppointments();
             onDataChanged.run();
-            UiTheme.showInfo(this, "Appointment scheduled successfully.");
+            UiTheme.showInfo(this, I18n.t("appt.msg.scheduled"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
@@ -207,7 +210,7 @@ public class AppointmentsPanel extends JPanel {
 
     private void updateAppointment() {
         if (selectedId == null) {
-            UiTheme.showError(this, "Please select an appointment first.");
+            UiTheme.showError(this, I18n.t("appt.msg.select"));
             return;
         }
         Patient p = (Patient) patientCombo.getSelectedItem();
@@ -222,7 +225,7 @@ public class AppointmentsPanel extends JPanel {
             clearForm();
             loadAppointments();
             onDataChanged.run();
-            UiTheme.showInfo(this, "Appointment updated.");
+            UiTheme.showInfo(this, I18n.t("appt.msg.updated"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
@@ -230,7 +233,7 @@ public class AppointmentsPanel extends JPanel {
 
     private void cancelAppointment() {
         if (selectedId == null) {
-            UiTheme.showError(this, "Please select an appointment first.");
+            UiTheme.showError(this, I18n.t("appt.msg.select"));
             return;
         }
         try {
@@ -238,7 +241,7 @@ public class AppointmentsPanel extends JPanel {
             clearForm();
             loadAppointments();
             onDataChanged.run();
-            UiTheme.showInfo(this, "Appointment cancelled.");
+            UiTheme.showInfo(this, I18n.t("appt.msg.cancelled"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
@@ -246,14 +249,14 @@ public class AppointmentsPanel extends JPanel {
 
     private void completeAppointment() {
         if (selectedId == null) {
-            UiTheme.showError(this, "Please select an appointment first.");
+            UiTheme.showError(this, I18n.t("appt.msg.select"));
             return;
         }
         try {
             service.completeAppointment(selectedId);
             loadAppointments();
             onDataChanged.run();
-            UiTheme.showInfo(this, "Appointment marked as COMPLETED.");
+            UiTheme.showInfo(this, I18n.t("appt.msg.completed"));
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
