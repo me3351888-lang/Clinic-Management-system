@@ -26,7 +26,6 @@ public final class DatabaseManager {
         try (FileInputStream fis = new FileInputStream(CONFIG_PATH)) {
             PROPS.load(fis);
         } catch (IOException e) {
-            PROPS.setProperty("db.type", "mysql");
             PROPS.setProperty("db.host", "localhost");
             PROPS.setProperty("db.port", "3306");
             PROPS.setProperty("db.name", "clinic_db");
@@ -34,10 +33,6 @@ public final class DatabaseManager {
             PROPS.setProperty("db.password", "");
             PROPS.setProperty("backup.dir", "backups");
         }
-    }
-
-    public static String getDbType() {
-        return PROPS.getProperty("db.type", "mysql").trim().toLowerCase();
     }
 
     public static String getHost() {
@@ -65,14 +60,10 @@ public final class DatabaseManager {
     }
 
     public static String getJdbcUrl() {
-        String type = getDbType();
-        if ("mysql".equals(type)) {
-            return String.format(
-                    "jdbc:mysql://%s:%s/%s?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
-                    getHost(), getPort(), getDbName()
-            );
-        }
-        return String.format("jdbc:postgresql://%s:%s/%s", getHost(), getPort(), getDbName());
+        return String.format(
+                "jdbc:mysql://%s:%s/%s?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
+                getHost(), getPort(), getDbName()
+        );
     }
 
     public static Connection getConnection() throws SQLException {
@@ -80,95 +71,18 @@ public final class DatabaseManager {
     }
 
     public static void initializeDatabase() throws SQLException {
-        String type = getDbType();
-        if ("mysql".equals(type)) {
-            String baseUrl = String.format(
-                    "jdbc:mysql://%s:%s/?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
-                    getHost(), getPort()
-            );
-            try (Connection rootConn = DriverManager.getConnection(baseUrl, getUser(), getPassword());
-                 Statement st = rootConn.createStatement()) {
-                st.executeUpdate("CREATE DATABASE IF NOT EXISTS `" + getDbName() + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-            }
+        String baseUrl = String.format(
+                "jdbc:mysql://%s:%s/?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC",
+                getHost(), getPort()
+        );
+        try (Connection rootConn = DriverManager.getConnection(baseUrl, getUser(), getPassword());
+             Statement st = rootConn.createStatement()) {
+            st.executeUpdate("CREATE DATABASE IF NOT EXISTS `" + getDbName() + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         }
         try (Connection conn = getConnection(); Statement st = conn.createStatement()) {
-            if ("mysql".equals(type)) {
-                initMySqlSchema(st);
-            } else {
-                initPostgresSchema(st);
-            }
+            initMySqlSchema(st);
             seedDefaultData(conn);
         }
-    }
-
-    private static void initPostgresSchema(Statement st) throws SQLException {
-        st.execute("""
-            CREATE TABLE IF NOT EXISTS patients (
-                patient_id SERIAL PRIMARY KEY,
-                patient_name VARCHAR(120) NOT NULL,
-                date_of_birth DATE NOT NULL,
-                gender VARCHAR(15) DEFAULT 'Unspecified',
-                phone VARCHAR(30) NOT NULL,
-                address VARCHAR(255) DEFAULT '',
-                email VARCHAR(120) DEFAULT ''
-            )
-            """);
-        st.execute("""
-            CREATE TABLE IF NOT EXISTS doctors (
-                doctor_id SERIAL PRIMARY KEY,
-                doctor_name VARCHAR(120) NOT NULL,
-                phone VARCHAR(30) NOT NULL,
-                email VARCHAR(120) DEFAULT '',
-                specialization VARCHAR(100) NOT NULL
-            )
-            """);
-        st.execute("""
-            CREATE TABLE IF NOT EXISTS appointments (
-                appointment_id SERIAL PRIMARY KEY,
-                patient_id INT NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE,
-                doctor_id INT NOT NULL REFERENCES doctors(doctor_id) ON DELETE RESTRICT,
-                appointment_date DATE NOT NULL,
-                appointment_time TIME NOT NULL,
-                status VARCHAR(20) NOT NULL DEFAULT 'SCHEDULED' CHECK (status IN ('SCHEDULED', 'COMPLETED', 'CANCELLED'))
-            )
-            """);
-        st.execute("""
-            CREATE UNIQUE INDEX IF NOT EXISTS uq_doctor_active_slot
-            ON appointments (doctor_id, appointment_date, appointment_time)
-            WHERE status = 'SCHEDULED'
-            """);
-        st.execute("""
-            CREATE TABLE IF NOT EXISTS medical_records (
-                record_id SERIAL PRIMARY KEY,
-                patient_id INT NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE,
-                appointment_id INT NOT NULL UNIQUE REFERENCES appointments(appointment_id) ON DELETE CASCADE,
-                diagnosis TEXT NOT NULL,
-                treatment TEXT NOT NULL,
-                record_date DATE NOT NULL,
-                notes TEXT DEFAULT ''
-            )
-            """);
-        st.execute("""
-            CREATE TABLE IF NOT EXISTS bills (
-                bill_id SERIAL PRIMARY KEY,
-                patient_id INT NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE,
-                appointment_id INT NOT NULL REFERENCES appointments(appointment_id) ON DELETE CASCADE,
-                amount NUMERIC(10, 2) NOT NULL CHECK (amount > 0),
-                bill_date DATE NOT NULL,
-                payment_status VARCHAR(20) NOT NULL DEFAULT 'PAID' CHECK (payment_status IN ('PAID', 'PENDING', 'CANCELLED'))
-            )
-            """);
-        st.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                user_id SERIAL PRIMARY KEY,
-                username VARCHAR(60) NOT NULL UNIQUE,
-                password_hash VARCHAR(255) NOT NULL,
-                full_name VARCHAR(120) NOT NULL,
-                role VARCHAR(20) NOT NULL CHECK (role IN ('ADMIN', 'RECEPTIONIST', 'DOCTOR')),
-                doctor_id INT NULL REFERENCES doctors(doctor_id) ON DELETE SET NULL,
-                is_active BOOLEAN NOT NULL DEFAULT TRUE
-            )
-            """);
     }
 
     private static void initMySqlSchema(Statement st) throws SQLException {

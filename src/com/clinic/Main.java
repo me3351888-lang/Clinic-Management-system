@@ -20,9 +20,7 @@ public class Main {
             SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
                     null,
                     "Failed to connect or initialize the database:\n" + ex.getMessage() +
-                    "\n\nPlease check config/db.properties and ensure your database server (" +
-                    DatabaseManager.getDbType() + ") is running and database '" +
-                    DatabaseManager.getDbName() + "' exists.",
+                    "\n\nPlease check config/db.properties and ensure your MySQL server is running.",
                     "Database Connection Error",
                     JOptionPane.ERROR_MESSAGE
             ));

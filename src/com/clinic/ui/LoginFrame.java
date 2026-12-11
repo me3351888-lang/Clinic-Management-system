@@ -72,8 +72,7 @@ public class LoginFrame extends JFrame {
         root.add(form, BorderLayout.CENTER);
 
         JLabel footer = new JLabel(
-                "<html><center>DB: " + DatabaseManager.getDbType().toUpperCase() +
-                " (" + DatabaseManager.getDbName() + ")<br/>" +
+                "<html><center>DB: MySQL (" + DatabaseManager.getDbName() + ")<br/>" +
                 "<span style='color:#607d8b'>Demo: admin/admin123 | reception/rec123 | doctor/doc123</span></center></html>",
                 SwingConstants.CENTER
         );

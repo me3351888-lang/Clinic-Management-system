@@ -36,53 +36,16 @@ public class BackupService {
 
         String timestamp = LocalDateTime.now().format(TS_FORMAT);
         File outFile = new File(backupDir, "clinic_backup_" + timestamp + ".sql");
-
-        if ("postgres".equals(DatabaseManager.getDbType()) && tryPgDump(outFile)) {
-            return outFile;
-        }
-
         exportViaJdbc(outFile);
         return outFile;
-    }
-
-    private boolean tryPgDump(File outFile) {
-        String[] candidates = {
-                "C:\\Program Files\\PostgreSQL\\18\\bin\\pg_dump.exe",
-                "C:\\Program Files\\PostgreSQL\\17\\bin\\pg_dump.exe",
-                "C:\\Program Files\\PostgreSQL\\16\\bin\\pg_dump.exe",
-                "pg_dump"
-        };
-        for (String exe : candidates) {
-            if (exe.contains("\\") && !new File(exe).exists()) {
-                continue;
-            }
-            try {
-                ProcessBuilder pb = new ProcessBuilder(
-                        exe,
-                        "-h", DatabaseManager.getHost(),
-                        "-p", DatabaseManager.getPort(),
-                        "-U", DatabaseManager.getUser(),
-                        "-d", DatabaseManager.getDbName(),
-                        "-f", outFile.getAbsolutePath()
-                );
-                pb.environment().put("PGPASSWORD", DatabaseManager.getPassword());
-                Process p = pb.start();
-                int exit = p.waitFor();
-                if (exit == 0 && outFile.exists() && outFile.length() > 0) {
-                    return true;
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        return false;
     }
 
     private void exportViaJdbc(File outFile) throws IOException, SQLException {
         try (Connection conn = DatabaseManager.getConnection();
              BufferedWriter writer = new BufferedWriter(new FileWriter(outFile, StandardCharsets.UTF_8))) {
-            writer.write("-- Clinic Management System SQL Backup\n");
+            writer.write("-- Clinic Management System (MySQL) SQL Backup\n");
             writer.write("-- Generated at: " + LocalDateTime.now() + "\n");
-            writer.write("-- Database: " + DatabaseManager.getDbType() + " / " + DatabaseManager.getDbName() + "\n\n");
+            writer.write("-- Database: " + DatabaseManager.getDbName() + "\n\n");
 
             for (int t = 0; t < TABLES.size(); t++) {
                 String table = TABLES.get(t);
