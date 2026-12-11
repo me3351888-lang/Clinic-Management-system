@@ -51,9 +51,15 @@ public final class I18n {
         add("btn.filter", "Filter", "تصفية");
         add("btn.reset", "Reset", "إعادة ضبط");
         add("btn.clear", "Clear Form", "مسح الحقول");
+        add("btn.save", "Save", "حفظ");
+        add("btn.cancel_dlg", "Cancel", "إلغاء");
+        add("btn.edit", "Edit", "تعديل");
+        add("btn.delete", "Delete", "حذف");
+        add("col.actions", "Actions", "الإجراءات");
         add("msg.error", "Error", "خطأ");
         add("msg.success", "Success", "تم بنجاح");
         add("msg.confirm", "Confirm Delete", "تأكيد الحذف");
+        add("msg.confirm_action", "Confirm Action", "تأكيد الإجراء");
 
         // Patients
         add("patients.search", "Search (Name / Phone):", "بحث (الاسم / الهاتف):");
@@ -159,9 +165,13 @@ public final class I18n {
         add("bill.date", "Bill Date (YYYY-MM-DD)*:", "تاريخ الفاتورة (YYYY-MM-DD)*:");
         add("bill.status", "Payment Status:", "حالة الدفع:");
         add("bill.create", "Create Bill", "إنشاء فاتورة");
-        add("bill.paid", "Mark PAID", "تحديد كمدفوعة");
-        add("bill.cancel", "Mark CANCELLED", "تحديد كملغاة");
+        add("bill.edit", "Edit Status", "تعديل الحالة");
+        add("bill.paid", "Mark PAID", "مدفوعة");
+        add("bill.cancel", "Cancel Bill", "إلغاء");
         add("bill.delete", "Delete Bill", "حذف الفاتورة");
+        add("bill.msg.confirm_del", "Delete this bill record?", "هل تريد حذف سجل الفاتورة هذا؟");
+        add("rec.msg.confirm_del", "Delete this medical record?", "هل تريد حذف هذا السجل الطبي؟");
+        add("appt.msg.confirm_cancel", "Cancel this appointment?", "هل تريد إلغاء هذا الموعد؟");
         add("bill.col.id", "Bill ID", "رقم الفاتورة");
         add("bill.col.pid", "Patient ID", "رقم المريض");
         add("bill.col.pname", "Patient", "المريض");

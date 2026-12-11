@@ -1,10 +1,12 @@
 package com.clinic.ui;
 
+import javax.swing.AbstractCellEditor;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
@@ -14,6 +16,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.border.Border;
 import javax.swing.border.TitledBorder;
 import javax.swing.plaf.basic.BasicArrowButton;
@@ -22,23 +25,33 @@ import javax.swing.plaf.basic.BasicComboPopup;
 import javax.swing.plaf.basic.ComboPopup;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
+import javax.swing.table.TableCellEditor;
+import javax.swing.table.TableCellRenderer;
+import javax.swing.table.TableColumn;
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.List;
+import java.util.function.IntConsumer;
 
 public final class UiTheme {
     private static boolean darkMode = false;
 
-    // Static Brand & Semantic Tokens
     public static final Color PRIMARY = new Color(15, 118, 110);        // #0F766E
     public static final Color PRIMARY_LIGHT = new Color(204, 251, 241); // #CCFBF1
     public static final Color PRIMARY_DARK_SEL = new Color(19, 78, 74); // #134E4A
@@ -53,7 +66,6 @@ public final class UiTheme {
     public static final Color WARNING = new Color(217, 119, 6);        // #D97706
     public static final Color NEUTRAL = new Color(100, 116, 139);      // #64748B
 
-    // Typography
     public static final Font TITLE_FONT = new Font("Segoe UI", Font.BOLD, 20);
     public static final Font SECTION_FONT = new Font("Segoe UI", Font.BOLD, 13);
     public static final Font BODY_FONT = new Font("Segoe UI", Font.PLAIN, 13);
@@ -65,7 +77,6 @@ public final class UiTheme {
     public static void setDark(boolean dark) { darkMode = dark; }
     public static void toggleDark() { darkMode = !darkMode; }
 
-    // Dynamic Theme Tokens
     public static Color bgCanvas() {
         return darkMode ? new Color(11, 17, 32) : new Color(241, 245, 249);
     }
@@ -114,6 +125,13 @@ public final class UiTheme {
         return new ModernButton(text, bg);
     }
 
+    public static JButton createSmallButton(String text, Color bg) {
+        ModernButton btn = new ModernButton(text, bg);
+        btn.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btn.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
+        return btn;
+    }
+
     public static JPanel cardPanel(String title) {
         RoundedPanel p = new RoundedPanel(12, surface(), borderColor());
         p.setBorder(BorderFactory.createCompoundBorder(
@@ -130,7 +148,6 @@ public final class UiTheme {
         return p;
     }
 
-    @SuppressWarnings("unchecked")
     public static void styleInput(JComponent comp) {
         comp.setFont(BODY_FONT);
         if (comp instanceof JTextField || comp instanceof JPasswordField) {
@@ -141,14 +158,14 @@ public final class UiTheme {
                 tf.setCaretColor(textPrimary());
             }
             Border line = BorderFactory.createLineBorder(inputBorder(), 1, true);
-            Border pad = BorderFactory.createEmptyBorder(5, 8, 5, 8);
+            Border pad = BorderFactory.createEmptyBorder(6, 10, 6, 10);
             comp.setBorder(BorderFactory.createCompoundBorder(line, pad));
         } else if (comp instanceof JComboBox<?> combo) {
             combo.setBackground(inputBg());
             combo.setForeground(textPrimary());
             combo.setOpaque(true);
             combo.setBorder(BorderFactory.createLineBorder(inputBorder(), 1, true));
-            combo.setPreferredSize(new Dimension(Math.max(combo.getPreferredSize().width, 140), 32));
+            combo.setPreferredSize(new Dimension(Math.max(combo.getPreferredSize().width, 160), 34));
             combo.setUI(new ThemedComboBoxUI());
             combo.setRenderer(new DefaultListCellRenderer() {
                 @Override
@@ -190,7 +207,7 @@ public final class UiTheme {
 
     public static void styleTable(JTable table) {
         table.setFont(BODY_FONT);
-        table.setRowHeight(32);
+        table.setRowHeight(38);
         table.setShowVerticalLines(false);
         table.setShowHorizontalLines(true);
         table.setGridColor(borderColor());
@@ -205,10 +222,9 @@ public final class UiTheme {
         header.setFont(new Font("Segoe UI", Font.BOLD, 12));
         header.setBackground(tableHeaderBg());
         header.setForeground(tableHeaderFg());
-        header.setPreferredSize(new Dimension(0, 36));
+        header.setPreferredSize(new Dimension(0, 38));
         header.setReorderingAllowed(false);
 
-        // Custom header renderer so Windows L&F cannot override background to white
         DefaultTableCellRenderer headerRenderer = new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable t, Object value, boolean isSelected,
@@ -256,6 +272,121 @@ public final class UiTheme {
         return scroll;
     }
 
+    public static void setupActionColumn(JTable table, int colIndex, int minWidth, List<ActionSpec> actions) {
+        TableColumn col = table.getColumnModel().getColumn(colIndex);
+        col.setMinWidth(minWidth);
+        col.setPreferredWidth(minWidth);
+        col.setCellRenderer(new ActionCellRenderer(actions));
+        col.setCellEditor(new ActionCellEditor(table, actions));
+    }
+
+    public static boolean showConfirmDialog(Component parent, String title, String message, Color confirmColor, String confirmText) {
+        Window owner = SwingUtilities.getWindowAncestor(parent);
+        JDialog dlg = new JDialog(owner, title, JDialog.ModalityType.APPLICATION_MODAL);
+        dlg.setResizable(false);
+
+        JPanel root = new JPanel(new BorderLayout(0, 16));
+        root.setBackground(surface());
+        root.setBorder(BorderFactory.createEmptyBorder(20, 24, 18, 24));
+
+        JLabel msgLbl = new JLabel("<html><div style='width:320px'>" + message + "</div></html>");
+        msgLbl.setFont(BODY_FONT);
+        msgLbl.setForeground(textPrimary());
+        root.add(msgLbl, BorderLayout.CENTER);
+
+        final boolean[] confirmed = {false};
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 0));
+        btnRow.setOpaque(false);
+        JButton cancelBtn = createButton(I18n.t("btn.cancel_dlg"), NEUTRAL);
+        JButton okBtn = createButton(confirmText, confirmColor);
+        btnRow.add(cancelBtn);
+        btnRow.add(okBtn);
+        root.add(btnRow, BorderLayout.SOUTH);
+
+        cancelBtn.addActionListener(e -> dlg.dispose());
+        okBtn.addActionListener(e -> {
+            confirmed[0] = true;
+            dlg.dispose();
+        });
+
+        dlg.setContentPane(root);
+        I18n.applyOrientation(dlg);
+        dlg.pack();
+        dlg.setLocationRelativeTo(owner);
+        dlg.setVisible(true);
+        return confirmed[0];
+    }
+
+    public static void showFormDialog(Component parent, String title, JPanel formPanel, Runnable onSave) {
+        Window owner = SwingUtilities.getWindowAncestor(parent);
+        JDialog dlg = new JDialog(owner, title, JDialog.ModalityType.APPLICATION_MODAL);
+        dlg.setResizable(false);
+
+        JPanel root = new JPanel(new BorderLayout(0, 14));
+        root.setBackground(surface());
+        root.setBorder(BorderFactory.createEmptyBorder(18, 22, 16, 22));
+
+        JLabel header = new JLabel(title);
+        header.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        header.setForeground(darkMode ? ACCENT : PRIMARY);
+        root.add(header, BorderLayout.NORTH);
+
+        formPanel.setOpaque(false);
+        applyLabelColors(formPanel);
+        root.add(formPanel, BorderLayout.CENTER);
+
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 0));
+        btnRow.setOpaque(false);
+        JButton cancelBtn = createButton(I18n.t("btn.cancel_dlg"), NEUTRAL);
+        JButton saveBtn = createButton(I18n.t("btn.save"), SUCCESS);
+        btnRow.add(cancelBtn);
+        btnRow.add(saveBtn);
+        root.add(btnRow, BorderLayout.SOUTH);
+
+        cancelBtn.addActionListener(e -> dlg.dispose());
+        saveBtn.addActionListener(e -> {
+            try {
+                onSave.run();
+                dlg.dispose();
+            } catch (Exception ex) {
+                showError(dlg, ex);
+            }
+        });
+
+        dlg.setContentPane(root);
+        dlg.getRootPane().setDefaultButton(saveBtn);
+        I18n.applyOrientation(dlg);
+        dlg.pack();
+        dlg.setLocationRelativeTo(owner);
+        dlg.setVisible(true);
+    }
+
+    public static GridBagConstraints formGbc() {
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(6, 6, 6, 6);
+        gbc.anchor = GridBagConstraints.LINE_START;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        return gbc;
+    }
+
+    public static void addFormRow(JPanel panel, GridBagConstraints gbc, int row, String label, JComponent field) {
+        gbc.gridx = 0;
+        gbc.gridy = row;
+        gbc.weightx = 0.0;
+        JLabel lbl = new JLabel(label);
+        lbl.setFont(SECTION_FONT);
+        lbl.setForeground(textPrimary());
+        panel.add(lbl, gbc);
+
+        gbc.gridx = 1;
+        gbc.weightx = 1.0;
+        styleInput(field);
+        if (field instanceof JTextField || field instanceof JPasswordField) {
+            field.setPreferredSize(new Dimension(260, 34));
+        }
+        panel.add(field, gbc);
+    }
+
     public static void showError(Component parent, String message) {
         JOptionPane.showMessageDialog(parent, message, I18n.t("msg.error"), JOptionPane.ERROR_MESSAGE);
     }
@@ -267,6 +398,65 @@ public final class UiTheme {
 
     public static void showInfo(Component parent, String message) {
         JOptionPane.showMessageDialog(parent, message, I18n.t("msg.success"), JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public record ActionSpec(String label, Color color, IntConsumer handler) {}
+
+    private static class ActionCellRenderer implements TableCellRenderer {
+        private final List<ActionSpec> actions;
+
+        ActionCellRenderer(List<ActionSpec> actions) {
+            this.actions = actions;
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                                                       boolean hasFocus, int row, int column) {
+            JPanel p = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 4));
+            p.setBackground(isSelected ? (darkMode ? PRIMARY_DARK_SEL : PRIMARY_LIGHT)
+                    : (row % 2 == 0 ? surface() : tableAlt()));
+            for (ActionSpec a : actions) {
+                p.add(createSmallButton(a.label(), a.color()));
+            }
+            I18n.applyOrientation(p);
+            return p;
+        }
+    }
+
+    private static class ActionCellEditor extends AbstractCellEditor implements TableCellEditor {
+        private final JTable table;
+        private final List<ActionSpec> actions;
+        private int currentRow = -1;
+
+        ActionCellEditor(JTable table, List<ActionSpec> actions) {
+            this.table = table;
+            this.actions = actions;
+        }
+
+        @Override
+        public Component getTableCellEditorComponent(JTable t, Object value, boolean isSelected, int row, int column) {
+            this.currentRow = row;
+            JPanel p = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 4));
+            p.setBackground(darkMode ? PRIMARY_DARK_SEL : PRIMARY_LIGHT);
+            for (ActionSpec a : actions) {
+                JButton btn = createSmallButton(a.label(), a.color());
+                btn.addActionListener(e -> {
+                    int r = currentRow;
+                    fireEditingStopped();
+                    if (r >= 0 && r < table.getRowCount()) {
+                        a.handler().accept(r);
+                    }
+                });
+                p.add(btn);
+            }
+            I18n.applyOrientation(p);
+            return p;
+        }
+
+        @Override
+        public Object getCellEditorValue() {
+            return "";
+        }
     }
 
     private static class ThemedComboBoxUI extends BasicComboBoxUI {

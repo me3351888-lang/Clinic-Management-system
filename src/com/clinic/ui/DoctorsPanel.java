@@ -5,9 +5,9 @@ import com.clinic.model.UserRole;
 import com.clinic.security.AccessControl;
 import com.clinic.service.ClinicService;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
@@ -17,34 +17,41 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.util.List;
 
 public class DoctorsPanel extends JPanel {
     private final ClinicService service;
     private final Runnable onDataChanged;
+    private final boolean isAdmin = AccessControl.hasRole(UserRole.ADMIN);
 
     private final JTextField searchField = new JTextField(20);
-    private final JTextField nameField = new JTextField(16);
-    private final JTextField phoneField = new JTextField(14);
-    private final JTextField emailField = new JTextField(18);
-    private final JTextField specField = new JTextField(16);
-
-    private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{
-                    I18n.t("doctors.col.id"), I18n.t("doctors.col.name"),
-                    I18n.t("doctors.col.phone"), I18n.t("doctors.col.email"), I18n.t("doctors.col.spec")
-            }, 0
-    ) {
-        @Override
-        public boolean isCellEditable(int row, int column) { return false; }
-    };
-    private final JTable table = new JTable(tableModel);
-    private Integer selectedId = null;
+    private final DefaultTableModel tableModel;
+    private final JTable table;
 
     public DoctorsPanel(ClinicService service, Runnable onDataChanged) {
         this.service = service;
         this.onDataChanged = onDataChanged;
+
+        String[] cols = isAdmin
+                ? new String[]{
+                        I18n.t("doctors.col.id"), I18n.t("doctors.col.name"),
+                        I18n.t("doctors.col.phone"), I18n.t("doctors.col.email"),
+                        I18n.t("doctors.col.spec"), I18n.t("col.actions")
+                  }
+                : new String[]{
+                        I18n.t("doctors.col.id"), I18n.t("doctors.col.name"),
+                        I18n.t("doctors.col.phone"), I18n.t("doctors.col.email"),
+                        I18n.t("doctors.col.spec")
+                  };
+
+        this.tableModel = new DefaultTableModel(cols, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return isAdmin && column == 5;
+            }
+        };
+        this.table = new JTable(tableModel);
+
         setLayout(new BorderLayout(10, 12));
         setBackground(UiTheme.bgCanvas());
         initUi();
@@ -53,80 +60,43 @@ public class DoctorsPanel extends JPanel {
     }
 
     private void initUi() {
-        boolean isAdmin = AccessControl.hasRole(UserRole.ADMIN);
-
         UiTheme.styleInput(searchField);
-        UiTheme.styleInput(nameField);
-        UiTheme.styleInput(phoneField);
-        UiTheme.styleInput(emailField);
-        UiTheme.styleInput(specField);
 
-        JPanel searchBar = new UiTheme.RoundedPanel(12, UiTheme.surface(), UiTheme.borderColor());
-        searchBar.setLayout(new FlowLayout(FlowLayout.LEADING, 10, 10));
-        searchBar.add(new JLabel(I18n.t("doctors.search")));
-        searchBar.add(searchField);
+        JPanel topBar = new UiTheme.RoundedPanel(12, UiTheme.surface(), UiTheme.borderColor());
+        topBar.setLayout(new BorderLayout(10, 0));
+        topBar.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+
+        JPanel searchGroup = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
+        searchGroup.setOpaque(false);
+        searchGroup.add(new JLabel(I18n.t("doctors.search")));
+        searchGroup.add(searchField);
         JButton searchBtn = UiTheme.createButton(I18n.t("btn.search"), UiTheme.PRIMARY);
         JButton resetBtn = UiTheme.createButton(I18n.t("btn.showall"), UiTheme.NEUTRAL);
-        searchBar.add(searchBtn);
-        searchBar.add(resetBtn);
-        add(searchBar, BorderLayout.NORTH);
+        searchGroup.add(searchBtn);
+        searchGroup.add(resetBtn);
+        topBar.add(searchGroup, BorderLayout.LINE_START);
+
+        if (isAdmin) {
+            JButton addBtn = UiTheme.createButton("+ " + I18n.t("doctors.add"), UiTheme.SUCCESS);
+            topBar.add(addBtn, BorderLayout.LINE_END);
+            addBtn.addActionListener(e -> openDoctorDialog(null));
+        }
+        add(topBar, BorderLayout.NORTH);
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(UiTheme.wrapTable(table), BorderLayout.CENTER);
 
         if (isAdmin) {
-            JPanel formCard = UiTheme.cardPanel(I18n.t("doctors.card"));
-            formCard.setLayout(new GridBagLayout());
-            GridBagConstraints gbc = new GridBagConstraints();
-            gbc.insets = new Insets(4, 6, 4, 6);
-            gbc.anchor = GridBagConstraints.LINE_START;
-
-            gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel(I18n.t("doctors.name")), gbc);
-            gbc.gridx = 1; formCard.add(nameField, gbc);
-            gbc.gridx = 2; formCard.add(new JLabel(I18n.t("doctors.spec")), gbc);
-            gbc.gridx = 3; formCard.add(specField, gbc);
-
-            gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel(I18n.t("doctors.phone")), gbc);
-            gbc.gridx = 1; formCard.add(phoneField, gbc);
-            gbc.gridx = 2; formCard.add(new JLabel(I18n.t("doctors.email")), gbc);
-            gbc.gridx = 3; formCard.add(emailField, gbc);
-
-            JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
-            btnRow.setOpaque(false);
-            JButton addBtn = UiTheme.createButton(I18n.t("doctors.add"), UiTheme.SUCCESS);
-            JButton updateBtn = UiTheme.createButton(I18n.t("doctors.update"), UiTheme.PRIMARY);
-            JButton deleteBtn = UiTheme.createButton(I18n.t("doctors.delete"), UiTheme.DANGER);
-            JButton clearBtn = UiTheme.createButton(I18n.t("btn.clear"), UiTheme.NEUTRAL);
-            btnRow.add(addBtn);
-            btnRow.add(updateBtn);
-            btnRow.add(deleteBtn);
-            btnRow.add(clearBtn);
-
-            gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 4;
-            formCard.add(btnRow, gbc);
-            add(formCard, BorderLayout.SOUTH);
-
-            addBtn.addActionListener(e -> addDoctor());
-            updateBtn.addActionListener(e -> updateDoctor());
-            deleteBtn.addActionListener(e -> deleteDoctor());
-            clearBtn.addActionListener(e -> clearForm());
+            UiTheme.setupActionColumn(table, 5, 155, List.of(
+                    new UiTheme.ActionSpec(I18n.t("btn.edit"), UiTheme.PRIMARY, this::editRow),
+                    new UiTheme.ActionSpec(I18n.t("btn.delete"), UiTheme.DANGER, this::deleteRow)
+            ));
         }
 
         searchBtn.addActionListener(e -> loadDoctors(searchField.getText()));
         resetBtn.addActionListener(e -> {
             searchField.setText("");
             loadDoctors("");
-        });
-
-        table.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting() && table.getSelectedRow() >= 0) {
-                int row = table.getSelectedRow();
-                selectedId = (Integer) tableModel.getValueAt(row, 0);
-                nameField.setText(String.valueOf(tableModel.getValueAt(row, 1)));
-                phoneField.setText(String.valueOf(tableModel.getValueAt(row, 2)));
-                emailField.setText(String.valueOf(tableModel.getValueAt(row, 3)));
-                specField.setText(String.valueOf(tableModel.getValueAt(row, 4)));
-            }
         });
     }
 
@@ -139,55 +109,40 @@ public class DoctorsPanel extends JPanel {
             List<Doctor> list = service.getDoctors(keyword);
             tableModel.setRowCount(0);
             for (Doctor d : list) {
-                tableModel.addRow(new Object[]{
-                        d.getDoctorId(), d.getDoctorName(), d.getPhone(), d.getEmail(), d.getSpecialization()
-                });
+                if (isAdmin) {
+                    tableModel.addRow(new Object[]{
+                            d.getDoctorId(), d.getDoctorName(), d.getPhone(), d.getEmail(), d.getSpecialization(), ""
+                    });
+                } else {
+                    tableModel.addRow(new Object[]{
+                            d.getDoctorId(), d.getDoctorName(), d.getPhone(), d.getEmail(), d.getSpecialization()
+                    });
+                }
             }
         } catch (Exception ex) {
             UiTheme.showError(this, ex);
         }
     }
 
-    private void addDoctor() {
-        try {
-            service.addDoctor(nameField.getText(), phoneField.getText(), emailField.getText(), specField.getText());
-            clearForm();
-            loadDoctors(searchField.getText());
-            onDataChanged.run();
-            UiTheme.showInfo(this, I18n.t("doctors.msg.added"));
-        } catch (Exception ex) {
-            UiTheme.showError(this, ex);
-        }
+    private void editRow(int row) {
+        Doctor d = new Doctor();
+        d.setDoctorId((Integer) tableModel.getValueAt(row, 0));
+        d.setDoctorName(String.valueOf(tableModel.getValueAt(row, 1)));
+        d.setPhone(String.valueOf(tableModel.getValueAt(row, 2)));
+        d.setEmail(String.valueOf(tableModel.getValueAt(row, 3)));
+        d.setSpecialization(String.valueOf(tableModel.getValueAt(row, 4)));
+        openDoctorDialog(d);
     }
 
-    private void updateDoctor() {
-        if (selectedId == null) {
-            UiTheme.showError(this, I18n.t("doctors.msg.select"));
-            return;
-        }
-        try {
-            service.updateDoctor(selectedId, nameField.getText(), phoneField.getText(), emailField.getText(), specField.getText());
-            clearForm();
-            loadDoctors(searchField.getText());
-            onDataChanged.run();
-            UiTheme.showInfo(this, I18n.t("doctors.msg.updated"));
-        } catch (Exception ex) {
-            UiTheme.showError(this, ex);
-        }
-    }
-
-    private void deleteDoctor() {
-        if (selectedId == null) {
-            UiTheme.showError(this, I18n.t("doctors.msg.select"));
-            return;
-        }
-        int confirm = JOptionPane.showConfirmDialog(
-                this, I18n.t("doctors.msg.confirm_del"), I18n.t("msg.confirm"), JOptionPane.YES_NO_OPTION
+    private void deleteRow(int row) {
+        int id = (Integer) tableModel.getValueAt(row, 0);
+        boolean ok = UiTheme.showConfirmDialog(
+                this, I18n.t("msg.confirm"), I18n.t("doctors.msg.confirm_del"),
+                UiTheme.DANGER, I18n.t("btn.delete")
         );
-        if (confirm != JOptionPane.YES_OPTION) return;
+        if (!ok) return;
         try {
-            service.deleteDoctor(selectedId);
-            clearForm();
+            service.deleteDoctor(id);
             loadDoctors(searchField.getText());
             onDataChanged.run();
             UiTheme.showInfo(this, I18n.t("doctors.msg.deleted"));
@@ -196,12 +151,33 @@ public class DoctorsPanel extends JPanel {
         }
     }
 
-    private void clearForm() {
-        selectedId = null;
-        nameField.setText("");
-        phoneField.setText("");
-        emailField.setText("");
-        specField.setText("");
-        table.clearSelection();
+    private void openDoctorDialog(Doctor existing) {
+        JTextField nameField = new JTextField(existing != null ? existing.getDoctorName() : "");
+        JTextField specField = new JTextField(existing != null ? existing.getSpecialization() : "");
+        JTextField phoneField = new JTextField(existing != null ? existing.getPhone() : "");
+        JTextField emailField = new JTextField(existing != null ? existing.getEmail() : "");
+
+        JPanel form = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = UiTheme.formGbc();
+        UiTheme.addFormRow(form, gbc, 0, I18n.t("doctors.name"), nameField);
+        UiTheme.addFormRow(form, gbc, 1, I18n.t("doctors.spec"), specField);
+        UiTheme.addFormRow(form, gbc, 2, I18n.t("doctors.phone"), phoneField);
+        UiTheme.addFormRow(form, gbc, 3, I18n.t("doctors.email"), emailField);
+
+        String title = existing == null ? I18n.t("doctors.add") : I18n.t("doctors.update");
+        UiTheme.showFormDialog(this, title, form, () -> {
+            try {
+                if (existing == null) {
+                    service.addDoctor(nameField.getText(), phoneField.getText(), emailField.getText(), specField.getText());
+                } else {
+                    service.updateDoctor(existing.getDoctorId(), nameField.getText(), phoneField.getText(), emailField.getText(), specField.getText());
+                }
+                loadDoctors(searchField.getText());
+                onDataChanged.run();
+                UiTheme.showInfo(this, existing == null ? I18n.t("doctors.msg.added") : I18n.t("doctors.msg.updated"));
+            } catch (Exception ex) {
+                throw new RuntimeException(ex.getMessage(), ex);
+            }
+        });
     }
 }
