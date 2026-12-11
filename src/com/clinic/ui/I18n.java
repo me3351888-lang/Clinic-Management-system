@@ -120,6 +120,8 @@ public final class I18n {
         add("appt.update", "Update Selected", "تعديل المحدد");
         add("appt.cancel", "Cancel Selected", "إلغاء المحدد");
         add("appt.complete", "Mark Completed", "تحديد كمكتمل");
+        add("appt.edit_status", "Status", "تعديل الحالة");
+        add("appt.msg.status_updated", "Appointment status updated.", "تم تحديث حالة الموعد.");
         add("appt.col.id", "ID", "الرقم");
         add("appt.col.patient", "Patient", "المريض");
         add("appt.col.doctor", "Doctor", "الطبيب");
@@ -212,6 +214,16 @@ public final class I18n {
         add("admin.msg.enter_pw", "Enter new password (min 6 chars):", "أدخل كلمة المرور الجديدة (6 أحرف على الأقل):");
         add("admin.msg.pw_updated", "Password updated successfully.", "تم تحديث كلمة المرور بنجاح.");
         add("admin.msg.backup_saved", "Database backup saved to:", "تم حفظ النسخة الاحتياطية في:");
+
+        // Status translations
+        add("status.ALL", "All", "الكل");
+        add("status.SCHEDULED", "Scheduled", "مجدول");
+        add("status.COMPLETED", "Completed", "مكتمل");
+        add("status.CANCELLED", "Cancelled", "ملغي");
+        add("status.PAID", "Paid", "مدفوعة");
+        add("status.PENDING", "Pending", "قيد الانتظار");
+        add("status.ACTIVE", "Active", "نشط");
+        add("status.INACTIVE", "Inactive", "معطل");
     }
 
     private I18n() {}
@@ -236,6 +248,16 @@ public final class I18n {
     public static String t(String key) {
         Map<String, String> map = arabic ? AR : EN;
         return map.getOrDefault(key, key);
+    }
+
+    public static String tStatus(String raw) {
+        if (raw == null) return "";
+        String norm = raw.trim().toUpperCase();
+        if ("TRUE".equals(norm)) norm = "ACTIVE";
+        if ("FALSE".equals(norm)) norm = "INACTIVE";
+        String key = "status." + norm;
+        Map<String, String> map = arabic ? AR : EN;
+        return map.getOrDefault(key, raw);
     }
 
     public static void applyOrientation(Component c) {

@@ -280,6 +280,34 @@ public final class UiTheme {
         col.setCellEditor(new ActionCellEditor(table, actions));
     }
 
+    public static void applyStatusColumn(JTable table, int colIndex) {
+        TableColumn col = table.getColumnModel().getColumn(colIndex);
+        col.setMinWidth(115);
+        col.setCellRenderer(new StatusBadgeRenderer());
+    }
+
+    public static void styleStatusCombo(JComboBox<String> combo) {
+        styleInput(combo);
+        combo.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                JLabel lbl = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                lbl.setFont(BODY_FONT);
+                lbl.setBorder(BorderFactory.createEmptyBorder(5, 8, 5, 8));
+                lbl.setText(value != null ? I18n.tStatus(value.toString()) : "");
+                if (isSelected) {
+                    lbl.setBackground(darkMode ? PRIMARY_DARK_SEL : PRIMARY_LIGHT);
+                    lbl.setForeground(textPrimary());
+                } else {
+                    lbl.setBackground(inputBg());
+                    lbl.setForeground(textPrimary());
+                }
+                return lbl;
+            }
+        });
+    }
+
     public static boolean showConfirmDialog(Component parent, String title, String message, Color confirmColor, String confirmText) {
         Window owner = SwingUtilities.getWindowAncestor(parent);
         JDialog dlg = new JDialog(owner, title, JDialog.ModalityType.APPLICATION_MODAL);
@@ -401,6 +429,51 @@ public final class UiTheme {
     }
 
     public record ActionSpec(String label, Color color, IntConsumer handler) {}
+
+    private static class StatusBadgeRenderer extends JPanel implements TableCellRenderer {
+        private final JLabel badge = new JLabel();
+
+        StatusBadgeRenderer() {
+            setLayout(new FlowLayout(FlowLayout.CENTER, 0, 6));
+            badge.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            badge.setOpaque(true);
+            badge.setBorder(BorderFactory.createEmptyBorder(3, 10, 3, 10));
+            add(badge);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                                                       boolean hasFocus, int row, int column) {
+            setBackground(isSelected ? (darkMode ? PRIMARY_DARK_SEL : PRIMARY_LIGHT)
+                    : (row % 2 == 0 ? surface() : tableAlt()));
+            String raw = value == null ? "" : value.toString().trim().toUpperCase();
+            badge.setText(I18n.tStatus(raw));
+
+            switch (raw) {
+                case "COMPLETED", "PAID", "TRUE" -> {
+                    badge.setBackground(darkMode ? new Color(20, 83, 45) : new Color(220, 252, 231));
+                    badge.setForeground(darkMode ? new Color(134, 239, 172) : new Color(21, 128, 61));
+                }
+                case "SCHEDULED" -> {
+                    badge.setBackground(darkMode ? new Color(12, 74, 110) : new Color(224, 242, 254));
+                    badge.setForeground(darkMode ? new Color(125, 211, 252) : new Color(3, 105, 161));
+                }
+                case "PENDING" -> {
+                    badge.setBackground(darkMode ? new Color(120, 53, 15) : new Color(254, 243, 199));
+                    badge.setForeground(darkMode ? new Color(252, 211, 77) : new Color(180, 83, 9));
+                }
+                case "CANCELLED", "FALSE" -> {
+                    badge.setBackground(darkMode ? new Color(127, 29, 29) : new Color(254, 226, 226));
+                    badge.setForeground(darkMode ? new Color(252, 165, 165) : new Color(185, 28, 28));
+                }
+                default -> {
+                    badge.setBackground(borderColor());
+                    badge.setForeground(textPrimary());
+                }
+            }
+            return this;
+        }
+    }
 
     private static class ActionCellRenderer implements TableCellRenderer {
         private final List<ActionSpec> actions;

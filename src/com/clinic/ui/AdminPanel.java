@@ -75,6 +75,7 @@ public class AdminPanel extends JPanel {
 
         userTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(UiTheme.wrapTable(userTable), BorderLayout.CENTER);
+        UiTheme.applyStatusColumn(userTable, 5);
 
         UiTheme.setupActionColumn(userTable, 6, 225, List.of(
                 new UiTheme.ActionSpec(I18n.t("admin.toggle_active"), UiTheme.WARNING, this::toggleActiveRow),

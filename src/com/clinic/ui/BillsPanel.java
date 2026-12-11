@@ -69,6 +69,7 @@ public class BillsPanel extends JPanel {
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(UiTheme.wrapTable(table), BorderLayout.CENTER);
+        UiTheme.applyStatusColumn(table, 6);
 
         List<UiTheme.ActionSpec> actions = new ArrayList<>();
         actions.add(new UiTheme.ActionSpec(I18n.t("bill.edit"), UiTheme.PRIMARY, this::openStatusDialog));
@@ -133,6 +134,7 @@ public class BillsPanel extends JPanel {
         UiTheme.addFormRow(form, gbc, 2, I18n.t("bill.amount"), amountField);
         UiTheme.addFormRow(form, gbc, 3, I18n.t("bill.date"), billDateField);
         UiTheme.addFormRow(form, gbc, 4, I18n.t("bill.status"), statusCombo);
+        UiTheme.styleStatusCombo(statusCombo);
 
         UiTheme.showFormDialog(this, I18n.t("bill.create"), form, () -> {
             Appointment a = (Appointment) appointmentCombo.getSelectedItem();
@@ -159,13 +161,14 @@ public class BillsPanel extends JPanel {
         JPanel form = new JPanel(new GridBagLayout());
         GridBagConstraints gbc = UiTheme.formGbc();
         UiTheme.addFormRow(form, gbc, 0, I18n.t("bill.status"), statusCombo);
+        UiTheme.styleStatusCombo(statusCombo);
 
         UiTheme.showFormDialog(this, I18n.t("bill.edit"), form, () -> {
             String newStatus = (String) statusCombo.getSelectedItem();
             try {
                 service.updateBillStatus(billId, newStatus);
                 refresh();
-                UiTheme.showInfo(this, newStatus);
+                UiTheme.showInfo(this, I18n.tStatus(newStatus));
             } catch (Exception ex) {
                 throw new RuntimeException(ex.getMessage(), ex);
             }

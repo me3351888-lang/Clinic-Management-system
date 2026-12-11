@@ -61,7 +61,7 @@ public class AppointmentsPanel extends JPanel {
 
     private void initUi() {
         UiTheme.styleInput(searchField);
-        UiTheme.styleInput(statusFilterCombo);
+        UiTheme.styleStatusCombo(statusFilterCombo);
 
         JPanel topBar = new UiTheme.RoundedPanel(12, UiTheme.surface(), UiTheme.borderColor());
         topBar.setLayout(new BorderLayout(10, 0));
@@ -88,18 +88,17 @@ public class AppointmentsPanel extends JPanel {
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(UiTheme.wrapTable(table), BorderLayout.CENTER);
+        UiTheme.applyStatusColumn(table, 5);
 
         List<UiTheme.ActionSpec> actions = new ArrayList<>();
         if (canSchedule) {
             actions.add(new UiTheme.ActionSpec(I18n.t("btn.edit"), UiTheme.PRIMARY, this::editRow));
         }
-        if (isDoctor || AccessControl.hasRole(UserRole.ADMIN)) {
-            actions.add(new UiTheme.ActionSpec(I18n.t("appt.complete"), UiTheme.SUCCESS, this::completeRow));
-        }
+        actions.add(new UiTheme.ActionSpec(I18n.t("appt.edit_status"), UiTheme.WARNING, this::openStatusDialog));
         if (canSchedule) {
             actions.add(new UiTheme.ActionSpec(I18n.t("btn.cancel_dlg"), UiTheme.DANGER, this::cancelRow));
         }
-        int width = Math.max(120, actions.size() * 88);
+        int width = Math.max(130, actions.size() * 95);
         UiTheme.setupActionColumn(table, 6, width, actions);
 
         searchBtn.addActionListener(e -> loadAppointments());
@@ -136,6 +135,30 @@ public class AppointmentsPanel extends JPanel {
         if (row >= 0 && row < currentList.size()) {
             openAppointmentDialog(currentList.get(row));
         }
+    }
+
+    private void openStatusDialog(int row) {
+        int id = (Integer) tableModel.getValueAt(row, 0);
+        String currentStatus = String.valueOf(tableModel.getValueAt(row, 5));
+        JComboBox<String> statusCombo = new JComboBox<>(new String[]{"SCHEDULED", "COMPLETED", "CANCELLED"});
+        statusCombo.setSelectedItem(currentStatus);
+
+        JPanel form = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = UiTheme.formGbc();
+        UiTheme.addFormRow(form, gbc, 0, I18n.t("appt.status"), statusCombo);
+        UiTheme.styleStatusCombo(statusCombo);
+
+        UiTheme.showFormDialog(this, I18n.t("appt.edit_status"), form, () -> {
+            String newStatus = (String) statusCombo.getSelectedItem();
+            try {
+                service.updateAppointmentStatus(id, newStatus);
+                loadAppointments();
+                onDataChanged.run();
+                UiTheme.showInfo(this, I18n.t("appt.msg.status_updated") + " (" + I18n.tStatus(newStatus) + ")");
+            } catch (Exception ex) {
+                throw new RuntimeException(ex.getMessage(), ex);
+            }
+        });
     }
 
     private void completeRow(int row) {
@@ -214,6 +237,7 @@ public class AppointmentsPanel extends JPanel {
         UiTheme.addFormRow(form, gbc, 3, I18n.t("appt.time"), timeField);
         if (existing != null) {
             UiTheme.addFormRow(form, gbc, 4, I18n.t("appt.status"), statusCombo);
+            UiTheme.styleStatusCombo(statusCombo);
         }
 
         String title = existing == null ? I18n.t("appt.schedule") : I18n.t("appt.update");

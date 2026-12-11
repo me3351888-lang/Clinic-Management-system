@@ -183,6 +183,15 @@ public class ClinicService {
         appointmentDao.updateStatus(appointmentId, "COMPLETED");
     }
 
+    public void updateAppointmentStatus(int appointmentId, String status) throws SQLException {
+        AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.RECEPTIONIST, UserRole.DOCTOR);
+        String cleanStatus = InputValidator.requireNonBlank(status, "Status").toUpperCase();
+        if (!"SCHEDULED".equals(cleanStatus) && !"COMPLETED".equals(cleanStatus) && !"CANCELLED".equals(cleanStatus)) {
+            throw new IllegalArgumentException("Invalid appointment status: " + cleanStatus);
+        }
+        appointmentDao.updateStatus(appointmentId, cleanStatus);
+    }
+
     // --- Medical Records ---
     public List<MedicalRecord> getMedicalRecords() throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.DOCTOR);
