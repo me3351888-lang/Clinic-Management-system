@@ -26,19 +26,18 @@ public final class DatabaseManager {
         try (FileInputStream fis = new FileInputStream(CONFIG_PATH)) {
             PROPS.load(fis);
         } catch (IOException e) {
-            // Fallback defaults if config file is missing
-            PROPS.setProperty("db.type", "postgres");
+            PROPS.setProperty("db.type", "mysql");
             PROPS.setProperty("db.host", "localhost");
-            PROPS.setProperty("db.port", "5432");
+            PROPS.setProperty("db.port", "3306");
             PROPS.setProperty("db.name", "clinic_db");
-            PROPS.setProperty("db.user", "postgres");
-            PROPS.setProperty("db.password", "postgres");
+            PROPS.setProperty("db.user", "root");
+            PROPS.setProperty("db.password", "");
             PROPS.setProperty("backup.dir", "backups");
         }
     }
 
     public static String getDbType() {
-        return PROPS.getProperty("db.type", "postgres").trim().toLowerCase();
+        return PROPS.getProperty("db.type", "mysql").trim().toLowerCase();
     }
 
     public static String getHost() {
@@ -46,7 +45,7 @@ public final class DatabaseManager {
     }
 
     public static String getPort() {
-        return PROPS.getProperty("db.port", "5432").trim();
+        return PROPS.getProperty("db.port", "3306").trim();
     }
 
     public static String getDbName() {
@@ -54,7 +53,7 @@ public final class DatabaseManager {
     }
 
     public static String getUser() {
-        return PROPS.getProperty("db.user", "postgres").trim();
+        return PROPS.getProperty("db.user", "root").trim();
     }
 
     public static String getPassword() {
@@ -105,36 +104,32 @@ public final class DatabaseManager {
     private static void initPostgresSchema(Statement st) throws SQLException {
         st.execute("""
             CREATE TABLE IF NOT EXISTS patients (
-                id SERIAL PRIMARY KEY,
-                full_name VARCHAR(120) NOT NULL,
-                age INT NOT NULL CHECK (age >= 0 AND age <= 130),
-                phone VARCHAR(30) NOT NULL,
+                patient_id SERIAL PRIMARY KEY,
+                patient_name VARCHAR(120) NOT NULL,
+                date_of_birth DATE NOT NULL,
                 gender VARCHAR(15) DEFAULT 'Unspecified',
+                phone VARCHAR(30) NOT NULL,
                 address VARCHAR(255) DEFAULT '',
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                email VARCHAR(120) DEFAULT ''
             )
             """);
         st.execute("""
             CREATE TABLE IF NOT EXISTS doctors (
-                id SERIAL PRIMARY KEY,
-                full_name VARCHAR(120) NOT NULL,
-                specialization VARCHAR(100) NOT NULL,
+                doctor_id SERIAL PRIMARY KEY,
+                doctor_name VARCHAR(120) NOT NULL,
                 phone VARCHAR(30) NOT NULL,
                 email VARCHAR(120) DEFAULT '',
-                consultation_fee NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CHECK (consultation_fee >= 0),
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                specialization VARCHAR(100) NOT NULL
             )
             """);
         st.execute("""
             CREATE TABLE IF NOT EXISTS appointments (
-                id SERIAL PRIMARY KEY,
-                patient_id INT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
-                doctor_id INT NOT NULL REFERENCES doctors(id) ON DELETE RESTRICT,
+                appointment_id SERIAL PRIMARY KEY,
+                patient_id INT NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE,
+                doctor_id INT NOT NULL REFERENCES doctors(doctor_id) ON DELETE RESTRICT,
                 appointment_date DATE NOT NULL,
                 appointment_time TIME NOT NULL,
-                status VARCHAR(20) NOT NULL DEFAULT 'SCHEDULED' CHECK (status IN ('SCHEDULED', 'COMPLETED', 'CANCELLED')),
-                notes TEXT DEFAULT '',
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                status VARCHAR(20) NOT NULL DEFAULT 'SCHEDULED' CHECK (status IN ('SCHEDULED', 'COMPLETED', 'CANCELLED'))
             )
             """);
         st.execute("""
@@ -144,36 +139,34 @@ public final class DatabaseManager {
             """);
         st.execute("""
             CREATE TABLE IF NOT EXISTS medical_records (
-                id SERIAL PRIMARY KEY,
-                appointment_id INT NOT NULL UNIQUE REFERENCES appointments(id) ON DELETE CASCADE,
+                record_id SERIAL PRIMARY KEY,
+                patient_id INT NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE,
+                appointment_id INT NOT NULL UNIQUE REFERENCES appointments(appointment_id) ON DELETE CASCADE,
                 diagnosis TEXT NOT NULL,
                 treatment TEXT NOT NULL,
-                notes TEXT DEFAULT '',
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                record_date DATE NOT NULL,
+                notes TEXT DEFAULT ''
             )
             """);
         st.execute("""
-            CREATE TABLE IF NOT EXISTS payments (
-                id SERIAL PRIMARY KEY,
-                appointment_id INT NOT NULL REFERENCES appointments(id) ON DELETE CASCADE,
+            CREATE TABLE IF NOT EXISTS bills (
+                bill_id SERIAL PRIMARY KEY,
+                patient_id INT NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE,
+                appointment_id INT NOT NULL REFERENCES appointments(appointment_id) ON DELETE CASCADE,
                 amount NUMERIC(10, 2) NOT NULL CHECK (amount > 0),
-                payment_method VARCHAR(20) NOT NULL DEFAULT 'CASH' CHECK (payment_method IN ('CASH', 'CARD', 'INSURANCE')),
-                payment_status VARCHAR(20) NOT NULL DEFAULT 'PAID' CHECK (payment_status IN ('PAID', 'PENDING', 'REFUNDED')),
-                paid_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                notes VARCHAR(255) DEFAULT ''
+                bill_date DATE NOT NULL,
+                payment_status VARCHAR(20) NOT NULL DEFAULT 'PAID' CHECK (payment_status IN ('PAID', 'PENDING', 'CANCELLED'))
             )
             """);
         st.execute("""
             CREATE TABLE IF NOT EXISTS users (
-                id SERIAL PRIMARY KEY,
+                user_id SERIAL PRIMARY KEY,
                 username VARCHAR(60) NOT NULL UNIQUE,
                 password_hash VARCHAR(255) NOT NULL,
                 full_name VARCHAR(120) NOT NULL,
                 role VARCHAR(20) NOT NULL CHECK (role IN ('ADMIN', 'RECEPTIONIST', 'DOCTOR')),
-                doctor_id INT NULL REFERENCES doctors(id) ON DELETE SET NULL,
-                is_active BOOLEAN NOT NULL DEFAULT TRUE,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                doctor_id INT NULL REFERENCES doctors(doctor_id) ON DELETE SET NULL,
+                is_active BOOLEAN NOT NULL DEFAULT TRUE
             )
             """);
     }
@@ -181,75 +174,71 @@ public final class DatabaseManager {
     private static void initMySqlSchema(Statement st) throws SQLException {
         st.execute("""
             CREATE TABLE IF NOT EXISTS patients (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                full_name VARCHAR(120) NOT NULL,
-                age INT NOT NULL,
-                phone VARCHAR(30) NOT NULL,
+                patient_id INT AUTO_INCREMENT PRIMARY KEY,
+                patient_name VARCHAR(120) NOT NULL,
+                date_of_birth DATE NOT NULL,
                 gender VARCHAR(15) DEFAULT 'Unspecified',
+                phone VARCHAR(30) NOT NULL,
                 address VARCHAR(255) DEFAULT '',
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                email VARCHAR(120) DEFAULT ''
             )
             """);
         st.execute("""
             CREATE TABLE IF NOT EXISTS doctors (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                full_name VARCHAR(120) NOT NULL,
-                specialization VARCHAR(100) NOT NULL,
+                doctor_id INT AUTO_INCREMENT PRIMARY KEY,
+                doctor_name VARCHAR(120) NOT NULL,
                 phone VARCHAR(30) NOT NULL,
                 email VARCHAR(120) DEFAULT '',
-                consultation_fee DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                specialization VARCHAR(100) NOT NULL
             )
             """);
         st.execute("""
             CREATE TABLE IF NOT EXISTS appointments (
-                id INT AUTO_INCREMENT PRIMARY KEY,
+                appointment_id INT AUTO_INCREMENT PRIMARY KEY,
                 patient_id INT NOT NULL,
                 doctor_id INT NOT NULL,
                 appointment_date DATE NOT NULL,
                 appointment_time TIME NOT NULL,
                 status ENUM('SCHEDULED', 'COMPLETED', 'CANCELLED') NOT NULL DEFAULT 'SCHEDULED',
-                notes TEXT,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                CONSTRAINT fk_appt_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
-                CONSTRAINT fk_appt_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE RESTRICT
+                CONSTRAINT fk_appt_patient FOREIGN KEY (patient_id) REFERENCES patients(patient_id) ON DELETE CASCADE,
+                CONSTRAINT fk_appt_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(doctor_id) ON DELETE RESTRICT
             )
             """);
         st.execute("""
             CREATE TABLE IF NOT EXISTS medical_records (
-                id INT AUTO_INCREMENT PRIMARY KEY,
+                record_id INT AUTO_INCREMENT PRIMARY KEY,
+                patient_id INT NOT NULL,
                 appointment_id INT NOT NULL UNIQUE,
                 diagnosis TEXT NOT NULL,
                 treatment TEXT NOT NULL,
+                record_date DATE NOT NULL,
                 notes TEXT,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                CONSTRAINT fk_medrec_appt FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE
+                CONSTRAINT fk_medrec_patient FOREIGN KEY (patient_id) REFERENCES patients(patient_id) ON DELETE CASCADE,
+                CONSTRAINT fk_medrec_appt FOREIGN KEY (appointment_id) REFERENCES appointments(appointment_id) ON DELETE CASCADE
             )
             """);
         st.execute("""
-            CREATE TABLE IF NOT EXISTS payments (
-                id INT AUTO_INCREMENT PRIMARY KEY,
+            CREATE TABLE IF NOT EXISTS bills (
+                bill_id INT AUTO_INCREMENT PRIMARY KEY,
+                patient_id INT NOT NULL,
                 appointment_id INT NOT NULL,
                 amount DECIMAL(10, 2) NOT NULL,
-                payment_method ENUM('CASH', 'CARD', 'INSURANCE') NOT NULL DEFAULT 'CASH',
-                payment_status ENUM('PAID', 'PENDING', 'REFUNDED') NOT NULL DEFAULT 'PAID',
-                paid_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                notes VARCHAR(255) DEFAULT '',
-                CONSTRAINT fk_payment_appt FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE
+                bill_date DATE NOT NULL,
+                payment_status ENUM('PAID', 'PENDING', 'CANCELLED') NOT NULL DEFAULT 'PAID',
+                CONSTRAINT fk_bill_patient FOREIGN KEY (patient_id) REFERENCES patients(patient_id) ON DELETE CASCADE,
+                CONSTRAINT fk_bill_appt FOREIGN KEY (appointment_id) REFERENCES appointments(appointment_id) ON DELETE CASCADE
             )
             """);
         st.execute("""
             CREATE TABLE IF NOT EXISTS users (
-                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT AUTO_INCREMENT PRIMARY KEY,
                 username VARCHAR(60) NOT NULL UNIQUE,
                 password_hash VARCHAR(255) NOT NULL,
                 full_name VARCHAR(120) NOT NULL,
                 role ENUM('ADMIN', 'RECEPTIONIST', 'DOCTOR') NOT NULL,
                 doctor_id INT NULL,
                 is_active BOOLEAN NOT NULL DEFAULT TRUE,
-                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                CONSTRAINT fk_user_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE SET NULL
+                CONSTRAINT fk_user_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(doctor_id) ON DELETE SET NULL
             )
             """);
     }
@@ -266,20 +255,19 @@ public final class DatabaseManager {
         }
 
         Integer sampleDoctorId = null;
-        try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery("SELECT id FROM doctors ORDER BY id LIMIT 1")) {
+        try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery("SELECT doctor_id FROM doctors ORDER BY doctor_id LIMIT 1")) {
             if (rs.next()) {
                 sampleDoctorId = rs.getInt(1);
             }
         }
         if (sampleDoctorId == null) {
             try (PreparedStatement ps = conn.prepareStatement(
-                    "INSERT INTO doctors (full_name, specialization, phone, email, consultation_fee) VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO doctors (doctor_name, phone, email, specialization) VALUES (?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, "Ahmed Hassan");
-                ps.setString(2, "General Medicine");
-                ps.setString(3, "+201001234567");
-                ps.setString(4, "dr.ahmed@clinic.local");
-                ps.setBigDecimal(5, new java.math.BigDecimal("250.00"));
+                ps.setString(2, "+201001234567");
+                ps.setString(3, "dr.ahmed@clinic.local");
+                ps.setString(4, "General Medicine");
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
                     if (keys.next()) {
@@ -291,7 +279,6 @@ public final class DatabaseManager {
 
         String insertUserSql = "INSERT INTO users (username, password_hash, full_name, role, doctor_id, is_active) VALUES (?, ?, ?, ?, ?, TRUE)";
         try (PreparedStatement ps = conn.prepareStatement(insertUserSql)) {
-            // Admin
             ps.setString(1, "admin");
             ps.setString(2, PasswordUtil.hashPassword("admin123"));
             ps.setString(3, "System Administrator");
@@ -299,7 +286,6 @@ public final class DatabaseManager {
             ps.setNull(5, java.sql.Types.INTEGER);
             ps.executeUpdate();
 
-            // Receptionist
             ps.setString(1, "reception");
             ps.setString(2, PasswordUtil.hashPassword("rec123"));
             ps.setString(3, "Front Desk Receptionist");
@@ -307,7 +293,6 @@ public final class DatabaseManager {
             ps.setNull(5, java.sql.Types.INTEGER);
             ps.executeUpdate();
 
-            // Doctor
             ps.setString(1, "doctor");
             ps.setString(2, PasswordUtil.hashPassword("doc123"));
             ps.setString(3, "Dr. Ahmed Hassan");

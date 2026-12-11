@@ -13,6 +13,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
@@ -20,18 +21,20 @@ import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.time.LocalDate;
 import java.util.List;
 
 public class MedicalRecordsPanel extends JPanel {
     private final ClinicService service;
 
     private final JComboBox<Appointment> appointmentCombo = new JComboBox<>();
+    private final JTextField recordDateField = new JTextField(LocalDate.now().toString(), 10);
     private final JTextArea diagnosisArea = new JTextArea(3, 30);
     private final JTextArea treatmentArea = new JTextArea(3, 30);
     private final JTextArea notesArea = new JTextArea(2, 30);
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{"ID", "Appt #", "Patient", "Doctor", "Date", "Diagnosis", "Treatment", "Notes"}, 0
+            new String[]{"record_id", "patient_id", "patient_name", "appointment_id", "diagnosis", "treatment", "record_date", "notes"}, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) { return false; }
@@ -52,7 +55,7 @@ public class MedicalRecordsPanel extends JPanel {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(new JScrollPane(table), BorderLayout.CENTER);
 
-        JPanel formCard = UiTheme.cardPanel("Medical Record (1-to-1 per Appointment)");
+        JPanel formCard = UiTheme.cardPanel("Medical Records (1-to-1 per Appointment)");
         formCard.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(4, 6, 4, 6);
@@ -61,15 +64,19 @@ public class MedicalRecordsPanel extends JPanel {
 
         gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel("Appointment*:"), gbc);
         gbc.gridx = 1; formCard.add(appointmentCombo, gbc);
+        gbc.gridx = 2; formCard.add(new JLabel("Record Date (YYYY-MM-DD)*:"), gbc);
+        gbc.gridx = 3; formCard.add(recordDateField, gbc);
 
         gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel("Diagnosis*:"), gbc);
-        gbc.gridx = 1; formCard.add(new JScrollPane(diagnosisArea), gbc);
+        gbc.gridx = 1; gbc.gridwidth = 3; formCard.add(new JScrollPane(diagnosisArea), gbc);
 
+        gbc.gridwidth = 1;
         gbc.gridx = 0; gbc.gridy = 2; formCard.add(new JLabel("Treatment*:"), gbc);
-        gbc.gridx = 1; formCard.add(new JScrollPane(treatmentArea), gbc);
+        gbc.gridx = 1; gbc.gridwidth = 3; formCard.add(new JScrollPane(treatmentArea), gbc);
 
-        gbc.gridx = 0; gbc.gridy = 3; formCard.add(new JLabel("Medical Notes:"), gbc);
-        gbc.gridx = 1; formCard.add(new JScrollPane(notesArea), gbc);
+        gbc.gridwidth = 1;
+        gbc.gridx = 0; gbc.gridy = 3; formCard.add(new JLabel("Notes:"), gbc);
+        gbc.gridx = 1; gbc.gridwidth = 3; formCard.add(new JScrollPane(notesArea), gbc);
 
         JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         btnRow.setOpaque(false);
@@ -86,7 +93,7 @@ public class MedicalRecordsPanel extends JPanel {
             deleteBtn.addActionListener(e -> deleteRecord());
         }
 
-        gbc.gridx = 0; gbc.gridy = 4; gbc.gridwidth = 2;
+        gbc.gridx = 0; gbc.gridy = 4; gbc.gridwidth = 4;
         formCard.add(btnRow, gbc);
         add(formCard, BorderLayout.SOUTH);
 
@@ -98,10 +105,11 @@ public class MedicalRecordsPanel extends JPanel {
             if (!e.getValueIsAdjusting() && table.getSelectedRow() >= 0) {
                 int row = table.getSelectedRow();
                 selectedRecordId = (Integer) tableModel.getValueAt(row, 0);
-                int apptId = (Integer) tableModel.getValueAt(row, 1);
+                int apptId = (Integer) tableModel.getValueAt(row, 3);
                 selectAppointmentInCombo(apptId);
-                diagnosisArea.setText(String.valueOf(tableModel.getValueAt(row, 5)));
-                treatmentArea.setText(String.valueOf(tableModel.getValueAt(row, 6)));
+                diagnosisArea.setText(String.valueOf(tableModel.getValueAt(row, 4)));
+                treatmentArea.setText(String.valueOf(tableModel.getValueAt(row, 5)));
+                recordDateField.setText(String.valueOf(tableModel.getValueAt(row, 6)));
                 notesArea.setText(String.valueOf(tableModel.getValueAt(row, 7)));
             }
         });
@@ -117,8 +125,8 @@ public class MedicalRecordsPanel extends JPanel {
             tableModel.setRowCount(0);
             for (MedicalRecord m : list) {
                 tableModel.addRow(new Object[]{
-                        m.getId(), m.getAppointmentId(), m.getPatientName(), m.getDoctorName(),
-                        m.getAppointmentDate(), m.getDiagnosis(), m.getTreatment(), m.getNotes()
+                        m.getRecordId(), m.getPatientId(), m.getPatientName(), m.getAppointmentId(),
+                        m.getDiagnosis(), m.getTreatment(), m.getRecordDate(), m.getNotes()
                 });
             }
         } catch (Exception ex) {
@@ -128,7 +136,7 @@ public class MedicalRecordsPanel extends JPanel {
 
     private void selectAppointmentInCombo(int apptId) {
         for (int i = 0; i < appointmentCombo.getItemCount(); i++) {
-            if (appointmentCombo.getItemAt(i).getId() == apptId) {
+            if (appointmentCombo.getItemAt(i).getAppointmentId() == apptId) {
                 appointmentCombo.setSelectedIndex(i);
                 return;
             }
@@ -139,16 +147,18 @@ public class MedicalRecordsPanel extends JPanel {
         Appointment a = (Appointment) appointmentCombo.getSelectedItem();
         if (a == null) return;
         try {
-            MedicalRecord m = service.getMedicalRecordByAppointment(a.getId());
+            MedicalRecord m = service.getMedicalRecordByAppointment(a.getAppointmentId());
             if (m == null) {
                 diagnosisArea.setText("");
                 treatmentArea.setText("");
+                recordDateField.setText(LocalDate.now().toString());
                 notesArea.setText("");
                 UiTheme.showInfo(this, "No medical record exists yet for this appointment. You can create one now.");
             } else {
-                selectedRecordId = m.getId();
+                selectedRecordId = m.getRecordId();
                 diagnosisArea.setText(m.getDiagnosis());
                 treatmentArea.setText(m.getTreatment());
+                recordDateField.setText(m.getRecordDate() != null ? m.getRecordDate().toString() : LocalDate.now().toString());
                 notesArea.setText(m.getNotes());
             }
         } catch (Exception ex) {
@@ -163,7 +173,11 @@ public class MedicalRecordsPanel extends JPanel {
             return;
         }
         try {
-            service.saveMedicalRecord(a.getId(), diagnosisArea.getText(), treatmentArea.getText(), notesArea.getText());
+            service.saveMedicalRecord(
+                    a.getPatientId(), a.getAppointmentId(),
+                    diagnosisArea.getText(), treatmentArea.getText(),
+                    recordDateField.getText(), notesArea.getText()
+            );
             clearForm();
             refresh();
             UiTheme.showInfo(this, "Medical record saved.");
@@ -189,6 +203,7 @@ public class MedicalRecordsPanel extends JPanel {
 
     private void clearForm() {
         selectedRecordId = null;
+        recordDateField.setText(LocalDate.now().toString());
         diagnosisArea.setText("");
         treatmentArea.setText("");
         notesArea.setText("");

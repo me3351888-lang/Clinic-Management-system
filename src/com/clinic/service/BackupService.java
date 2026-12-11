@@ -21,7 +21,10 @@ import java.util.List;
 public class BackupService {
     private static final DateTimeFormatter TS_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
     private static final List<String> TABLES = List.of(
-            "patients", "doctors", "appointments", "medical_records", "payments", "users"
+            "patients", "doctors", "appointments", "medical_records", "bills", "users"
+    );
+    private static final List<String> ORDER_COLS = List.of(
+            "patient_id", "doctor_id", "appointment_id", "record_id", "bill_id", "user_id"
     );
 
     public File performBackup() throws IOException, SQLException {
@@ -34,12 +37,10 @@ public class BackupService {
         String timestamp = LocalDateTime.now().format(TS_FORMAT);
         File outFile = new File(backupDir, "clinic_backup_" + timestamp + ".sql");
 
-        // Try native pg_dump first when using PostgreSQL
         if ("postgres".equals(DatabaseManager.getDbType()) && tryPgDump(outFile)) {
             return outFile;
         }
 
-        // Reliable JDBC SQL export fallback (works for both PostgreSQL and MySQL)
         exportViaJdbc(outFile);
         return outFile;
     }
@@ -71,7 +72,6 @@ public class BackupService {
                     return true;
                 }
             } catch (Exception ignored) {
-                // Fall back to JDBC export
             }
         }
         return false;
@@ -84,10 +84,12 @@ public class BackupService {
             writer.write("-- Generated at: " + LocalDateTime.now() + "\n");
             writer.write("-- Database: " + DatabaseManager.getDbType() + " / " + DatabaseManager.getDbName() + "\n\n");
 
-            for (String table : TABLES) {
+            for (int t = 0; t < TABLES.size(); t++) {
+                String table = TABLES.get(t);
+                String orderCol = ORDER_COLS.get(t);
                 writer.write("-- Table: " + table + "\n");
                 try (Statement st = conn.createStatement();
-                     ResultSet rs = st.executeQuery("SELECT * FROM " + table + " ORDER BY id")) {
+                     ResultSet rs = st.executeQuery("SELECT * FROM " + table + " ORDER BY " + orderCol)) {
                     ResultSetMetaData meta = rs.getMetaData();
                     int colCount = meta.getColumnCount();
                     while (rs.next()) {

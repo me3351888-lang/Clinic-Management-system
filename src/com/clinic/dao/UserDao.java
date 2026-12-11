@@ -9,7 +9,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +16,7 @@ import java.util.List;
 public class UserDao {
 
     public User findByUsername(String username) throws SQLException {
-        String sql = "SELECT id, username, password_hash, full_name, role, doctor_id, is_active, created_at FROM users WHERE username = ?";
+        String sql = "SELECT user_id, username, password_hash, full_name, role, doctor_id, is_active FROM users WHERE username = ?";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, username);
@@ -31,7 +30,7 @@ public class UserDao {
     }
 
     public List<User> findAll() throws SQLException {
-        String sql = "SELECT id, username, password_hash, full_name, role, doctor_id, is_active, created_at FROM users ORDER BY id";
+        String sql = "SELECT user_id, username, password_hash, full_name, role, doctor_id, is_active FROM users ORDER BY user_id";
         List<User> list = new ArrayList<>();
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -68,7 +67,7 @@ public class UserDao {
     }
 
     public void setActive(int userId, boolean active) throws SQLException {
-        String sql = "UPDATE users SET is_active = ? WHERE id = ?";
+        String sql = "UPDATE users SET is_active = ? WHERE user_id = ?";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setBoolean(1, active);
@@ -78,7 +77,7 @@ public class UserDao {
     }
 
     public void updatePassword(int userId, String passwordHash) throws SQLException {
-        String sql = "UPDATE users SET password_hash = ? WHERE id = ?";
+        String sql = "UPDATE users SET password_hash = ? WHERE user_id = ?";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, passwordHash);
@@ -89,7 +88,7 @@ public class UserDao {
 
     private User mapRow(ResultSet rs) throws SQLException {
         User u = new User();
-        u.setId(rs.getInt("id"));
+        u.setId(rs.getInt("user_id"));
         u.setUsername(rs.getString("username"));
         u.setPasswordHash(rs.getString("password_hash"));
         u.setFullName(rs.getString("full_name"));
@@ -97,8 +96,6 @@ public class UserDao {
         int docId = rs.getInt("doctor_id");
         u.setDoctorId(rs.wasNull() ? null : docId);
         u.setActive(rs.getBoolean("is_active"));
-        Timestamp ts = rs.getTimestamp("created_at");
-        if (ts != null) u.setCreatedAt(ts.toLocalDateTime());
         return u;
     }
 }

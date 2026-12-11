@@ -145,7 +145,7 @@ public class AdminPanel extends JPanel {
         try {
             UserRole role = (UserRole) roleCombo.getSelectedItem();
             Doctor doc = (Doctor) doctorCombo.getSelectedItem();
-            Integer doctorId = (role == UserRole.DOCTOR && doc != null) ? doc.getId() : null;
+            Integer doctorId = (role == UserRole.DOCTOR && doc != null) ? doc.getDoctorId() : null;
             service.createUser(
                     usernameField.getText(),
                     new String(passwordField.getPassword()),

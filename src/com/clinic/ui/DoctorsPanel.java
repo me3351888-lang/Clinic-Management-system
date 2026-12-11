@@ -27,13 +27,12 @@ public class DoctorsPanel extends JPanel {
 
     private final JTextField searchField = new JTextField(20);
     private final JTextField nameField = new JTextField(16);
-    private final JTextField specField = new JTextField(16);
     private final JTextField phoneField = new JTextField(14);
     private final JTextField emailField = new JTextField(18);
-    private final JTextField feeField = new JTextField(8);
+    private final JTextField specField = new JTextField(16);
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{"ID", "Full Name", "Specialization", "Phone", "Email", "Fee"}, 0
+            new String[]{"doctor_id", "doctor_name", "phone", "email", "specialization"}, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) { return false; }
@@ -78,13 +77,11 @@ public class DoctorsPanel extends JPanel {
             gbc.gridx = 1; formCard.add(nameField, gbc);
             gbc.gridx = 2; formCard.add(new JLabel("Specialization*:"), gbc);
             gbc.gridx = 3; formCard.add(specField, gbc);
-            gbc.gridx = 4; formCard.add(new JLabel("Fee*:"), gbc);
-            gbc.gridx = 5; formCard.add(feeField, gbc);
 
             gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel("Phone*:"), gbc);
             gbc.gridx = 1; formCard.add(phoneField, gbc);
             gbc.gridx = 2; formCard.add(new JLabel("Email:"), gbc);
-            gbc.gridx = 3; gbc.gridwidth = 3; formCard.add(emailField, gbc);
+            gbc.gridx = 3; formCard.add(emailField, gbc);
 
             JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
             btnRow.setOpaque(false);
@@ -97,7 +94,7 @@ public class DoctorsPanel extends JPanel {
             btnRow.add(deleteBtn);
             btnRow.add(clearBtn);
 
-            gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 6;
+            gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 4;
             formCard.add(btnRow, gbc);
             add(formCard, BorderLayout.SOUTH);
 
@@ -118,10 +115,9 @@ public class DoctorsPanel extends JPanel {
                 int row = table.getSelectedRow();
                 selectedId = (Integer) tableModel.getValueAt(row, 0);
                 nameField.setText(String.valueOf(tableModel.getValueAt(row, 1)));
-                specField.setText(String.valueOf(tableModel.getValueAt(row, 2)));
-                phoneField.setText(String.valueOf(tableModel.getValueAt(row, 3)));
-                emailField.setText(String.valueOf(tableModel.getValueAt(row, 4)));
-                feeField.setText(String.valueOf(tableModel.getValueAt(row, 5)));
+                phoneField.setText(String.valueOf(tableModel.getValueAt(row, 2)));
+                emailField.setText(String.valueOf(tableModel.getValueAt(row, 3)));
+                specField.setText(String.valueOf(tableModel.getValueAt(row, 4)));
             }
         });
     }
@@ -136,7 +132,7 @@ public class DoctorsPanel extends JPanel {
             tableModel.setRowCount(0);
             for (Doctor d : list) {
                 tableModel.addRow(new Object[]{
-                        d.getId(), d.getFullName(), d.getSpecialization(), d.getPhone(), d.getEmail(), d.getConsultationFee()
+                        d.getDoctorId(), d.getDoctorName(), d.getPhone(), d.getEmail(), d.getSpecialization()
                 });
             }
         } catch (Exception ex) {
@@ -146,10 +142,7 @@ public class DoctorsPanel extends JPanel {
 
     private void addDoctor() {
         try {
-            service.addDoctor(
-                    nameField.getText(), specField.getText(), phoneField.getText(),
-                    emailField.getText(), feeField.getText()
-            );
+            service.addDoctor(nameField.getText(), phoneField.getText(), emailField.getText(), specField.getText());
             clearForm();
             loadDoctors(searchField.getText());
             onDataChanged.run();
@@ -165,10 +158,7 @@ public class DoctorsPanel extends JPanel {
             return;
         }
         try {
-            service.updateDoctor(
-                    selectedId, nameField.getText(), specField.getText(), phoneField.getText(),
-                    emailField.getText(), feeField.getText()
-            );
+            service.updateDoctor(selectedId, nameField.getText(), phoneField.getText(), emailField.getText(), specField.getText());
             clearForm();
             loadDoctors(searchField.getText());
             onDataChanged.run();
@@ -201,10 +191,9 @@ public class DoctorsPanel extends JPanel {
     private void clearForm() {
         selectedId = null;
         nameField.setText("");
-        specField.setText("");
         phoneField.setText("");
         emailField.setText("");
-        feeField.setText("");
+        specField.setText("");
         table.clearSelection();
     }
 }

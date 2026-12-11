@@ -1,25 +1,27 @@
 package com.clinic.model;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
-public class Payment {
-    private int id;
+public class Bill {
+    private int billId;
+    private int patientId;
     private int appointmentId;
     private BigDecimal amount;
-    private String paymentMethod; // CASH, CARD, INSURANCE
-    private String paymentStatus; // PAID, PENDING, REFUNDED
-    private LocalDateTime paidAt;
-    private String notes;
+    private LocalDate billDate;
+    private String paymentStatus; // PAID, PENDING, CANCELLED
 
     // Joined display fields
     private String patientName;
     private String appointmentDate;
 
-    public Payment() {}
+    public Bill() {}
 
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public int getBillId() { return billId; }
+    public void setBillId(int billId) { this.billId = billId; }
+
+    public int getPatientId() { return patientId; }
+    public void setPatientId(int patientId) { this.patientId = patientId; }
 
     public int getAppointmentId() { return appointmentId; }
     public void setAppointmentId(int appointmentId) { this.appointmentId = appointmentId; }
@@ -27,17 +29,11 @@ public class Payment {
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
 
-    public String getPaymentMethod() { return paymentMethod; }
-    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+    public LocalDate getBillDate() { return billDate; }
+    public void setBillDate(LocalDate billDate) { this.billDate = billDate; }
 
     public String getPaymentStatus() { return paymentStatus; }
     public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
-
-    public LocalDateTime getPaidAt() { return paidAt; }
-    public void setPaidAt(LocalDateTime paidAt) { this.paidAt = paidAt; }
-
-    public String getNotes() { return notes; }
-    public void setNotes(String notes) { this.notes = notes; }
 
     public String getPatientName() { return patientName; }
     public void setPatientName(String patientName) { this.patientName = patientName; }

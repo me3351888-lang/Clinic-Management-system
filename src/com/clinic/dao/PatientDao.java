@@ -4,18 +4,18 @@ import com.clinic.db.DatabaseManager;
 import com.clinic.model.Patient;
 
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
 public class PatientDao {
 
     public List<Patient> findAll() throws SQLException {
-        String sql = "SELECT id, full_name, age, phone, gender, address, created_at FROM patients ORDER BY id DESC";
+        String sql = "SELECT patient_id, patient_name, date_of_birth, gender, phone, address, email FROM patients ORDER BY patient_id DESC";
         List<Patient> list = new ArrayList<>();
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -28,8 +28,8 @@ public class PatientDao {
     }
 
     public List<Patient> search(String keyword) throws SQLException {
-        String sql = "SELECT id, full_name, age, phone, gender, address, created_at FROM patients " +
-                     "WHERE LOWER(full_name) LIKE ? OR phone LIKE ? ORDER BY id DESC";
+        String sql = "SELECT patient_id, patient_name, date_of_birth, gender, phone, address, email FROM patients " +
+                     "WHERE LOWER(patient_name) LIKE ? OR phone LIKE ? ORDER BY patient_id DESC";
         List<Patient> list = new ArrayList<>();
         String pattern = "%" + keyword.trim().toLowerCase() + "%";
         try (Connection conn = DatabaseManager.getConnection();
@@ -46,14 +46,15 @@ public class PatientDao {
     }
 
     public int insert(Patient patient) throws SQLException {
-        String sql = "INSERT INTO patients (full_name, age, phone, gender, address) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO patients (patient_name, date_of_birth, gender, phone, address, email) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setString(1, patient.getFullName());
-            ps.setInt(2, patient.getAge());
-            ps.setString(3, patient.getPhone());
-            ps.setString(4, patient.getGender());
+            ps.setString(1, patient.getPatientName());
+            ps.setDate(2, Date.valueOf(patient.getDateOfBirth()));
+            ps.setString(3, patient.getGender());
+            ps.setString(4, patient.getPhone());
             ps.setString(5, patient.getAddress());
+            ps.setString(6, patient.getEmail());
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -65,40 +66,39 @@ public class PatientDao {
     }
 
     public void update(Patient patient) throws SQLException {
-        String sql = "UPDATE patients SET full_name = ?, age = ?, phone = ?, gender = ?, address = ? WHERE id = ?";
+        String sql = "UPDATE patients SET patient_name = ?, date_of_birth = ?, gender = ?, phone = ?, address = ?, email = ? WHERE patient_id = ?";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, patient.getFullName());
-            ps.setInt(2, patient.getAge());
-            ps.setString(3, patient.getPhone());
-            ps.setString(4, patient.getGender());
+            ps.setString(1, patient.getPatientName());
+            ps.setDate(2, Date.valueOf(patient.getDateOfBirth()));
+            ps.setString(3, patient.getGender());
+            ps.setString(4, patient.getPhone());
             ps.setString(5, patient.getAddress());
-            ps.setInt(6, patient.getId());
+            ps.setString(6, patient.getEmail());
+            ps.setInt(7, patient.getPatientId());
             ps.executeUpdate();
         }
     }
 
-    public void delete(int id) throws SQLException {
-        String sql = "DELETE FROM patients WHERE id = ?";
+    public void delete(int patientId) throws SQLException {
+        String sql = "DELETE FROM patients WHERE patient_id = ?";
         try (Connection conn = DatabaseManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
+            ps.setInt(1, patientId);
             ps.executeUpdate();
         }
     }
 
     private Patient mapRow(ResultSet rs) throws SQLException {
         Patient p = new Patient();
-        p.setId(rs.getInt("id"));
-        p.setFullName(rs.getString("full_name"));
-        p.setAge(rs.getInt("age"));
-        p.setPhone(rs.getString("phone"));
+        p.setPatientId(rs.getInt("patient_id"));
+        p.setPatientName(rs.getString("patient_name"));
+        Date dob = rs.getDate("date_of_birth");
+        if (dob != null) p.setDateOfBirth(dob.toLocalDate());
         p.setGender(rs.getString("gender"));
+        p.setPhone(rs.getString("phone"));
         p.setAddress(rs.getString("address"));
-        Timestamp ts = rs.getTimestamp("created_at");
-        if (ts != null) {
-            p.setCreatedAt(ts.toLocalDateTime());
-        }
+        p.setEmail(rs.getString("email"));
         return p;
     }
 }

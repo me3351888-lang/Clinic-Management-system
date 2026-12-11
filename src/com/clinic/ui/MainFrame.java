@@ -22,14 +22,14 @@ public class MainFrame extends JFrame {
     private DoctorsPanel doctorsPanel;
     private AppointmentsPanel appointmentsPanel;
     private MedicalRecordsPanel medicalRecordsPanel;
-    private PaymentsPanel paymentsPanel;
+    private BillsPanel billsPanel;
     private AdminPanel adminPanel;
 
     public MainFrame(User user) {
         this.currentUser = user;
-        setTitle("Clinic Management System - " + user.getFullName() + " [" + user.getRole() + "]");
+        setTitle("Clinic Connect - Clinic Management System (" + user.getFullName() + " [" + user.getRole() + "])");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1080, 720);
+        setSize(1100, 720);
         setLocationRelativeTo(null);
         initUi();
     }
@@ -39,7 +39,6 @@ public class MainFrame extends JFrame {
         root.setBackground(UiTheme.BG_LIGHT);
         root.setBorder(BorderFactory.createEmptyBorder(8, 10, 10, 10));
 
-        // Top Header
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(Color.WHITE);
         header.setBorder(BorderFactory.createCompoundBorder(
@@ -47,7 +46,7 @@ public class MainFrame extends JFrame {
                 BorderFactory.createEmptyBorder(8, 14, 8, 14)
         ));
 
-        JLabel title = new JLabel("Clinic Management System");
+        JLabel title = new JLabel("Clinic Connect - Clinic Management System");
         title.setFont(UiTheme.TITLE_FONT);
         title.setForeground(UiTheme.PRIMARY);
         header.add(title, BorderLayout.WEST);
@@ -63,7 +62,6 @@ public class MainFrame extends JFrame {
 
         root.add(header, BorderLayout.NORTH);
 
-        // Role-Based Tabs
         JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(UiTheme.SECTION_FONT);
 
@@ -83,8 +81,8 @@ public class MainFrame extends JFrame {
         }
 
         if (currentUser.getRole() == UserRole.ADMIN || currentUser.getRole() == UserRole.RECEPTIONIST) {
-            paymentsPanel = new PaymentsPanel(service);
-            tabs.addTab("Payments", paymentsPanel);
+            billsPanel = new BillsPanel(service);
+            tabs.addTab("Bills", billsPanel);
         }
 
         if (currentUser.getRole() == UserRole.ADMIN) {
@@ -107,7 +105,7 @@ public class MainFrame extends JFrame {
         if (doctorsPanel != null) doctorsPanel.refresh();
         if (appointmentsPanel != null) appointmentsPanel.refresh();
         if (medicalRecordsPanel != null) medicalRecordsPanel.refresh();
-        if (paymentsPanel != null) paymentsPanel.refresh();
+        if (billsPanel != null) billsPanel.refresh();
         if (adminPanel != null) adminPanel.refresh();
     }
 }

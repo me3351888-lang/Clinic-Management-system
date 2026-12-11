@@ -36,10 +36,9 @@ public class AppointmentsPanel extends JPanel {
     private final JTextField dateField = new JTextField(LocalDate.now().toString(), 10);
     private final JTextField timeField = new JTextField("10:00", 7);
     private final JComboBox<String> statusCombo = new JComboBox<>(new String[]{"SCHEDULED", "COMPLETED", "CANCELLED"});
-    private final JTextField notesField = new JTextField(20);
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{"ID", "Patient", "Doctor", "Date", "Time", "Status", "Fee", "Notes"}, 0
+            new String[]{"appointment_id", "patient_name", "doctor_name", "appointment_date", "appointment_time", "status"}, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) { return false; }
@@ -95,8 +94,6 @@ public class AppointmentsPanel extends JPanel {
 
             gbc.gridx = 0; gbc.gridy = 2; formCard.add(new JLabel("Status:"), gbc);
             gbc.gridx = 1; formCard.add(statusCombo, gbc);
-            gbc.gridx = 2; formCard.add(new JLabel("Notes:"), gbc);
-            gbc.gridx = 3; formCard.add(notesField, gbc);
         }
 
         JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
@@ -141,7 +138,6 @@ public class AppointmentsPanel extends JPanel {
                 String timeStr = String.valueOf(tableModel.getValueAt(row, 4));
                 timeField.setText(timeStr.length() >= 5 ? timeStr.substring(0, 5) : timeStr);
                 statusCombo.setSelectedItem(String.valueOf(tableModel.getValueAt(row, 5)));
-                notesField.setText(String.valueOf(tableModel.getValueAt(row, 7)));
             }
         });
     }
@@ -175,9 +171,8 @@ public class AppointmentsPanel extends JPanel {
             tableModel.setRowCount(0);
             for (Appointment a : list) {
                 tableModel.addRow(new Object[]{
-                        a.getId(), a.getPatientName(), a.getDoctorName(),
-                        a.getAppointmentDate(), a.getAppointmentTime(),
-                        a.getStatus(), a.getConsultationFee(), a.getNotes()
+                        a.getAppointmentId(), a.getPatientName(), a.getDoctorName(),
+                        a.getAppointmentDate(), a.getAppointmentTime(), a.getStatus()
                 });
             }
         } catch (Exception ex) {
@@ -193,7 +188,7 @@ public class AppointmentsPanel extends JPanel {
             return;
         }
         try {
-            service.scheduleAppointment(p.getId(), d.getId(), dateField.getText(), timeField.getText(), notesField.getText());
+            service.scheduleAppointment(p.getPatientId(), d.getDoctorId(), dateField.getText(), timeField.getText());
             clearForm();
             loadAppointments();
             onDataChanged.run();
@@ -213,9 +208,9 @@ public class AppointmentsPanel extends JPanel {
         if (p == null || d == null) return;
         try {
             service.updateAppointment(
-                    selectedId, p.getId(), d.getId(),
+                    selectedId, p.getPatientId(), d.getDoctorId(),
                     dateField.getText(), timeField.getText(),
-                    (String) statusCombo.getSelectedItem(), notesField.getText()
+                    (String) statusCombo.getSelectedItem()
             );
             clearForm();
             loadAppointments();
@@ -262,7 +257,6 @@ public class AppointmentsPanel extends JPanel {
         dateField.setText(LocalDate.now().toString());
         timeField.setText("10:00");
         statusCombo.setSelectedIndex(0);
-        notesField.setText("");
         table.clearSelection();
     }
 }

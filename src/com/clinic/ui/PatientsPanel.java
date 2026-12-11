@@ -28,13 +28,14 @@ public class PatientsPanel extends JPanel {
 
     private final JTextField searchField = new JTextField(20);
     private final JTextField nameField = new JTextField(16);
-    private final JTextField ageField = new JTextField(6);
-    private final JTextField phoneField = new JTextField(14);
+    private final JTextField dobField = new JTextField("1995-01-01", 10);
     private final JComboBox<String> genderCombo = new JComboBox<>(new String[]{"Male", "Female", "Unspecified"});
-    private final JTextField addressField = new JTextField(22);
+    private final JTextField phoneField = new JTextField(14);
+    private final JTextField addressField = new JTextField(18);
+    private final JTextField emailField = new JTextField(16);
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{"ID", "Full Name", "Age", "Phone", "Gender", "Address"}, 0
+            new String[]{"patient_id", "patient_name", "date_of_birth", "Age", "gender", "phone", "address", "email"}, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) { return false; }
@@ -54,7 +55,6 @@ public class PatientsPanel extends JPanel {
     private void initUi() {
         boolean canEdit = AccessControl.hasRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
 
-        // Top Search Bar
         JPanel searchBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
         searchBar.setBackground(UiTheme.BG_LIGHT);
         searchBar.add(new JLabel("Search (Name / Phone):"));
@@ -65,12 +65,10 @@ public class PatientsPanel extends JPanel {
         searchBar.add(resetBtn);
         add(searchBar, BorderLayout.NORTH);
 
-        // Center Table
         UiTheme.styleTable(table);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(new JScrollPane(table), BorderLayout.CENTER);
 
-        // Bottom Form
         if (canEdit) {
             JPanel formCard = UiTheme.cardPanel("Patient Details");
             formCard.setLayout(new GridBagLayout());
@@ -78,17 +76,19 @@ public class PatientsPanel extends JPanel {
             gbc.insets = new Insets(4, 6, 4, 6);
             gbc.anchor = GridBagConstraints.WEST;
 
-            gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel("Full Name*:"), gbc);
+            gbc.gridx = 0; gbc.gridy = 0; formCard.add(new JLabel("Patient Name*:"), gbc);
             gbc.gridx = 1; formCard.add(nameField, gbc);
-            gbc.gridx = 2; formCard.add(new JLabel("Age*:"), gbc);
-            gbc.gridx = 3; formCard.add(ageField, gbc);
+            gbc.gridx = 2; formCard.add(new JLabel("Date of Birth (YYYY-MM-DD)*:"), gbc);
+            gbc.gridx = 3; formCard.add(dobField, gbc);
             gbc.gridx = 4; formCard.add(new JLabel("Gender:"), gbc);
             gbc.gridx = 5; formCard.add(genderCombo, gbc);
 
             gbc.gridx = 0; gbc.gridy = 1; formCard.add(new JLabel("Phone*:"), gbc);
             gbc.gridx = 1; formCard.add(phoneField, gbc);
             gbc.gridx = 2; formCard.add(new JLabel("Address:"), gbc);
-            gbc.gridx = 3; gbc.gridwidth = 3; formCard.add(addressField, gbc);
+            gbc.gridx = 3; formCard.add(addressField, gbc);
+            gbc.gridx = 4; formCard.add(new JLabel("Email:"), gbc);
+            gbc.gridx = 5; formCard.add(emailField, gbc);
 
             JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
             btnRow.setOpaque(false);
@@ -122,10 +122,11 @@ public class PatientsPanel extends JPanel {
                 int row = table.getSelectedRow();
                 selectedId = (Integer) tableModel.getValueAt(row, 0);
                 nameField.setText(String.valueOf(tableModel.getValueAt(row, 1)));
-                ageField.setText(String.valueOf(tableModel.getValueAt(row, 2)));
-                phoneField.setText(String.valueOf(tableModel.getValueAt(row, 3)));
+                dobField.setText(String.valueOf(tableModel.getValueAt(row, 2)));
                 genderCombo.setSelectedItem(String.valueOf(tableModel.getValueAt(row, 4)));
-                addressField.setText(String.valueOf(tableModel.getValueAt(row, 5)));
+                phoneField.setText(String.valueOf(tableModel.getValueAt(row, 5)));
+                addressField.setText(String.valueOf(tableModel.getValueAt(row, 6)));
+                emailField.setText(String.valueOf(tableModel.getValueAt(row, 7)));
             }
         });
     }
@@ -140,7 +141,8 @@ public class PatientsPanel extends JPanel {
             tableModel.setRowCount(0);
             for (Patient p : list) {
                 tableModel.addRow(new Object[]{
-                        p.getId(), p.getFullName(), p.getAge(), p.getPhone(), p.getGender(), p.getAddress()
+                        p.getPatientId(), p.getPatientName(), p.getDateOfBirth(), p.getAge(),
+                        p.getGender(), p.getPhone(), p.getAddress(), p.getEmail()
                 });
             }
         } catch (Exception ex) {
@@ -151,8 +153,9 @@ public class PatientsPanel extends JPanel {
     private void addPatient() {
         try {
             service.addPatient(
-                    nameField.getText(), ageField.getText(), phoneField.getText(),
-                    (String) genderCombo.getSelectedItem(), addressField.getText()
+                    nameField.getText(), dobField.getText(),
+                    (String) genderCombo.getSelectedItem(), phoneField.getText(),
+                    addressField.getText(), emailField.getText()
             );
             clearForm();
             loadPatients(searchField.getText());
@@ -170,8 +173,9 @@ public class PatientsPanel extends JPanel {
         }
         try {
             service.updatePatient(
-                    selectedId, nameField.getText(), ageField.getText(), phoneField.getText(),
-                    (String) genderCombo.getSelectedItem(), addressField.getText()
+                    selectedId, nameField.getText(), dobField.getText(),
+                    (String) genderCombo.getSelectedItem(), phoneField.getText(),
+                    addressField.getText(), emailField.getText()
             );
             clearForm();
             loadPatients(searchField.getText());
@@ -205,10 +209,11 @@ public class PatientsPanel extends JPanel {
     private void clearForm() {
         selectedId = null;
         nameField.setText("");
-        ageField.setText("");
-        phoneField.setText("");
+        dobField.setText("1995-01-01");
         genderCombo.setSelectedIndex(0);
+        phoneField.setText("");
         addressField.setText("");
+        emailField.setText("");
         table.clearSelection();
     }
 }

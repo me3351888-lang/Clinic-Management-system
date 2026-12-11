@@ -1,16 +1,16 @@
 package com.clinic.service;
 
 import com.clinic.dao.AppointmentDao;
+import com.clinic.dao.BillDao;
 import com.clinic.dao.DoctorDao;
 import com.clinic.dao.MedicalRecordDao;
 import com.clinic.dao.PatientDao;
-import com.clinic.dao.PaymentDao;
 import com.clinic.dao.UserDao;
 import com.clinic.model.Appointment;
+import com.clinic.model.Bill;
 import com.clinic.model.Doctor;
 import com.clinic.model.MedicalRecord;
 import com.clinic.model.Patient;
-import com.clinic.model.Payment;
 import com.clinic.model.User;
 import com.clinic.model.UserRole;
 import com.clinic.security.AccessControl;
@@ -30,7 +30,7 @@ public class ClinicService {
     private final DoctorDao doctorDao = new DoctorDao();
     private final AppointmentDao appointmentDao = new AppointmentDao();
     private final MedicalRecordDao medicalRecordDao = new MedicalRecordDao();
-    private final PaymentDao paymentDao = new PaymentDao();
+    private final BillDao billDao = new BillDao();
 
     // --- Authentication ---
     public User login(String username, String password) throws SQLException {
@@ -57,32 +57,34 @@ public class ClinicService {
         return patientDao.search(keyword);
     }
 
-    public int addPatient(String name, String ageText, String phone, String gender, String address) throws SQLException {
+    public int addPatient(String name, String dobText, String gender, String phone, String address, String email) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
         Patient p = new Patient();
-        p.setFullName(InputValidator.requireNonBlank(name, "Patient Name"));
-        p.setAge(InputValidator.parseAge(ageText));
-        p.setPhone(InputValidator.validatePhone(phone, "Phone Number"));
+        p.setPatientName(InputValidator.requireNonBlank(name, "Patient Name"));
+        p.setDateOfBirth(InputValidator.parseDate(dobText, "Date of Birth"));
         p.setGender(gender == null || gender.isBlank() ? "Unspecified" : gender.trim());
+        p.setPhone(InputValidator.validatePhone(phone, "Phone"));
         p.setAddress(address == null ? "" : address.trim());
+        p.setEmail(InputValidator.validateOptionalEmail(email));
         return patientDao.insert(p);
     }
 
-    public void updatePatient(int id, String name, String ageText, String phone, String gender, String address) throws SQLException {
+    public void updatePatient(int patientId, String name, String dobText, String gender, String phone, String address, String email) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
         Patient p = new Patient();
-        p.setId(id);
-        p.setFullName(InputValidator.requireNonBlank(name, "Patient Name"));
-        p.setAge(InputValidator.parseAge(ageText));
-        p.setPhone(InputValidator.validatePhone(phone, "Phone Number"));
+        p.setPatientId(patientId);
+        p.setPatientName(InputValidator.requireNonBlank(name, "Patient Name"));
+        p.setDateOfBirth(InputValidator.parseDate(dobText, "Date of Birth"));
         p.setGender(gender == null || gender.isBlank() ? "Unspecified" : gender.trim());
+        p.setPhone(InputValidator.validatePhone(phone, "Phone"));
         p.setAddress(address == null ? "" : address.trim());
+        p.setEmail(InputValidator.validateOptionalEmail(email));
         patientDao.update(p);
     }
 
-    public void deletePatient(int id) throws SQLException {
+    public void deletePatient(int patientId) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
-        patientDao.delete(id);
+        patientDao.delete(patientId);
     }
 
     // --- Doctors ---
@@ -94,32 +96,30 @@ public class ClinicService {
         return doctorDao.search(keyword);
     }
 
-    public int addDoctor(String name, String specialization, String phone, String email, String feeText) throws SQLException {
+    public int addDoctor(String name, String phone, String email, String specialization) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN);
         Doctor d = new Doctor();
-        d.setFullName(InputValidator.requireNonBlank(name, "Doctor Name"));
-        d.setSpecialization(InputValidator.requireNonBlank(specialization, "Specialization"));
-        d.setPhone(InputValidator.validatePhone(phone, "Phone Number"));
+        d.setDoctorName(InputValidator.requireNonBlank(name, "Doctor Name"));
+        d.setPhone(InputValidator.validatePhone(phone, "Phone"));
         d.setEmail(InputValidator.validateOptionalEmail(email));
-        d.setConsultationFee(InputValidator.parseNonNegativeAmount(feeText, "Consultation Fee"));
+        d.setSpecialization(InputValidator.requireNonBlank(specialization, "Specialization"));
         return doctorDao.insert(d);
     }
 
-    public void updateDoctor(int id, String name, String specialization, String phone, String email, String feeText) throws SQLException {
+    public void updateDoctor(int doctorId, String name, String phone, String email, String specialization) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN);
         Doctor d = new Doctor();
-        d.setId(id);
-        d.setFullName(InputValidator.requireNonBlank(name, "Doctor Name"));
-        d.setSpecialization(InputValidator.requireNonBlank(specialization, "Specialization"));
-        d.setPhone(InputValidator.validatePhone(phone, "Phone Number"));
+        d.setDoctorId(doctorId);
+        d.setDoctorName(InputValidator.requireNonBlank(name, "Doctor Name"));
+        d.setPhone(InputValidator.validatePhone(phone, "Phone"));
         d.setEmail(InputValidator.validateOptionalEmail(email));
-        d.setConsultationFee(InputValidator.parseNonNegativeAmount(feeText, "Consultation Fee"));
+        d.setSpecialization(InputValidator.requireNonBlank(specialization, "Specialization"));
         doctorDao.update(d);
     }
 
-    public void deleteDoctor(int id) throws SQLException {
+    public void deleteDoctor(int doctorId) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN);
-        doctorDao.delete(id);
+        doctorDao.delete(doctorId);
     }
 
     // --- Appointments ---
@@ -135,7 +135,7 @@ public class ClinicService {
         return appointmentDao.search(keyword, statusFilter);
     }
 
-    public int scheduleAppointment(int patientId, int doctorId, String dateText, String timeText, String notes) throws SQLException {
+    public int scheduleAppointment(int patientId, int doctorId, String dateText, String timeText) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
         LocalDate date = InputValidator.parseDate(dateText, "Appointment Date");
         LocalTime time = InputValidator.parseTime(timeText, "Appointment Time");
@@ -150,39 +150,37 @@ public class ClinicService {
         a.setAppointmentDate(date);
         a.setAppointmentTime(time);
         a.setStatus("SCHEDULED");
-        a.setNotes(notes == null ? "" : notes.trim());
         return appointmentDao.insert(a);
     }
 
-    public void updateAppointment(int id, int patientId, int doctorId, String dateText, String timeText, String status, String notes) throws SQLException {
+    public void updateAppointment(int appointmentId, int patientId, int doctorId, String dateText, String timeText, String status) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
         LocalDate date = InputValidator.parseDate(dateText, "Appointment Date");
         LocalTime time = InputValidator.parseTime(timeText, "Appointment Time");
         String cleanStatus = InputValidator.requireNonBlank(status, "Status").toUpperCase();
-        if ("SCHEDULED".equals(cleanStatus) && appointmentDao.hasDoctorConflict(doctorId, date, time, id)) {
+        if ("SCHEDULED".equals(cleanStatus) && appointmentDao.hasDoctorConflict(doctorId, date, time, appointmentId)) {
             throw new IllegalStateException(
                     "Appointment conflict: The selected doctor already has another scheduled appointment on " + date + " at " + time + "."
             );
         }
         Appointment a = new Appointment();
-        a.setId(id);
+        a.setAppointmentId(appointmentId);
         a.setPatientId(patientId);
         a.setDoctorId(doctorId);
         a.setAppointmentDate(date);
         a.setAppointmentTime(time);
         a.setStatus(cleanStatus);
-        a.setNotes(notes == null ? "" : notes.trim());
         appointmentDao.update(a);
     }
 
-    public void cancelAppointment(int id) throws SQLException {
+    public void cancelAppointment(int appointmentId) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
-        appointmentDao.updateStatus(id, "CANCELLED");
+        appointmentDao.updateStatus(appointmentId, "CANCELLED");
     }
 
-    public void completeAppointment(int id) throws SQLException {
+    public void completeAppointment(int appointmentId) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.DOCTOR);
-        appointmentDao.updateStatus(id, "COMPLETED");
+        appointmentDao.updateStatus(appointmentId, "COMPLETED");
     }
 
     // --- Medical Records ---
@@ -196,51 +194,53 @@ public class ClinicService {
         return medicalRecordDao.findByAppointmentId(appointmentId);
     }
 
-    public void saveMedicalRecord(int appointmentId, String diagnosis, String treatment, String notes) throws SQLException {
+    public void saveMedicalRecord(int patientId, int appointmentId, String diagnosis, String treatment, String recordDateText, String notes) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.DOCTOR);
         MedicalRecord m = new MedicalRecord();
+        m.setPatientId(patientId);
         m.setAppointmentId(appointmentId);
         m.setDiagnosis(InputValidator.requireNonBlank(diagnosis, "Diagnosis"));
         m.setTreatment(InputValidator.requireNonBlank(treatment, "Treatment"));
+        m.setRecordDate(InputValidator.parseDate(recordDateText, "Record Date"));
         m.setNotes(notes == null ? "" : notes.trim());
         medicalRecordDao.upsert(m);
     }
 
-    public void deleteMedicalRecord(int id) throws SQLException {
+    public void deleteMedicalRecord(int recordId) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN);
-        medicalRecordDao.delete(id);
+        medicalRecordDao.delete(recordId);
     }
 
-    // --- Payments ---
-    public List<Payment> getPayments() throws SQLException {
+    // --- Bills ---
+    public List<Bill> getBills() throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
-        return paymentDao.findAll();
+        return billDao.findAll();
     }
 
     public BigDecimal getTotalPaidForAppointment(int appointmentId) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
-        return paymentDao.getTotalPaidForAppointment(appointmentId);
+        return billDao.getTotalPaidForAppointment(appointmentId);
     }
 
-    public int recordPayment(int appointmentId, String amountText, String method, String status, String notes) throws SQLException {
+    public int addBill(int patientId, int appointmentId, String amountText, String billDateText, String paymentStatus) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
-        Payment p = new Payment();
-        p.setAppointmentId(appointmentId);
-        p.setAmount(InputValidator.parsePositiveAmount(amountText, "Payment Amount"));
-        p.setPaymentMethod(InputValidator.requireNonBlank(method, "Payment Method").toUpperCase());
-        p.setPaymentStatus(InputValidator.requireNonBlank(status, "Payment Status").toUpperCase());
-        p.setNotes(notes == null ? "" : notes.trim());
-        return paymentDao.insert(p);
+        Bill b = new Bill();
+        b.setPatientId(patientId);
+        b.setAppointmentId(appointmentId);
+        b.setAmount(InputValidator.parsePositiveAmount(amountText, "Amount"));
+        b.setBillDate(InputValidator.parseDate(billDateText, "Bill Date"));
+        b.setPaymentStatus(InputValidator.requireNonBlank(paymentStatus, "Payment Status").toUpperCase());
+        return billDao.insert(b);
     }
 
-    public void updatePaymentStatus(int id, String status) throws SQLException {
+    public void updateBillStatus(int billId, String status) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN, UserRole.RECEPTIONIST);
-        paymentDao.updateStatus(id, InputValidator.requireNonBlank(status, "Payment Status").toUpperCase());
+        billDao.updateStatus(billId, InputValidator.requireNonBlank(status, "Payment Status").toUpperCase());
     }
 
-    public void deletePayment(int id) throws SQLException {
+    public void deleteBill(int billId) throws SQLException {
         AccessControl.requireAnyRole(UserRole.ADMIN);
-        paymentDao.delete(id);
+        billDao.delete(billId);
     }
 
     // --- Users (Admin Only) ---
